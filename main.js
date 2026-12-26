@@ -113,3 +113,48 @@ dialog.addEventListener('close', () => {
   player.pause();
   player.currentTime = 0;
 });
+
+// Les deux illustrations et les quatre vues du restaurant partagent la galerie.
+const lightbox = document.querySelector('#gallery-view');
+const largePhoto = lightbox.querySelector('.large-photo');
+const photoTitle = lightbox.querySelector('#photo-title');
+const photoCount = lightbox.querySelector('.count');
+const images = [
+  ...slides.slice(0, 2).map((slide, i) => ({
+    src: slide.querySelector('img').src,
+    alt: slide.querySelector('img').alt,
+    title: dots[i].getAttribute('aria-label') + ' · Illustration'
+  })),
+  ...stations.map(station => ({
+    src: 'assets/' + station.dataset.src + '.webp',
+    alt: station.dataset.alt,
+    title: station.querySelector('strong').textContent
+  }))
+];
+let imageIndex = 0;
+function viewImage(index) {
+  imageIndex = (index + images.length) % images.length;
+  const item = images[imageIndex];
+  largePhoto.src = item.src;
+  largePhoto.alt = item.alt;
+  photoTitle.textContent = item.title;
+  photoCount.textContent = (imageIndex + 1) + ' / ' + images.length;
+  if (!lightbox.open) lightbox.showModal();
+}
+gallery.querySelector('.enlarge').addEventListener('click', () => viewImage(current));
+gallery.querySelector('.slides').addEventListener('click', () => viewImage(current));
+document.querySelector('.station-image').addEventListener('click', () => {
+  viewImage(2 + stations.findIndex(item => item.getAttribute('aria-expanded') === 'true'));
+});
+document.querySelector('.lobby').addEventListener('click', () => viewImage(1));
+lightbox.querySelector('.viewer-bar button').addEventListener('click', () => lightbox.close());
+lightbox.querySelector('.previous').addEventListener('click', () => viewImage(imageIndex - 1));
+lightbox.querySelector('.next').addEventListener('click', () => viewImage(imageIndex + 1));
+lightbox.addEventListener('click', event => {
+  if (event.target === lightbox) lightbox.close();
+});
+lightbox.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  viewImage(imageIndex + (event.key === 'ArrowRight' ? 1 : -1));
+});

@@ -376,3 +376,49 @@ video {width:100%;aspect-ratio:16/9;max-height:calc(90dvh - 68px);background:#00
 @media(max-width:345px) {
   .top-actions .social {font-size:0;gap:0;width:36px;padding:0}
 }
+
+/* Vues agrandies et illustrations */
+.enlarge {position:absolute;z-index:2;right:1.15rem;top:1.15rem}
+.enlarge .icon {width:1.15rem;height:1.15rem}
+.slides,.station-image,.lobby {cursor:zoom-in}
+.slide figcaption small,.lobby small {display:block;font-size:.81rem;letter-spacing:0;font-weight:500;line-height:1.6;color:#fffc}
+.slide:nth-child(2):after {background:linear-gradient(0deg,#060509e8,#06050982 21%,transparent 55%)}
+#gallery-view {width:fit-content;max-width:96vw;max-height:96dvh}
+.large-photo {width:min(95vw,1500px);height:auto;max-height:calc(96vh - 9rem);max-height:calc(96dvh - 9rem);object-fit:contain;background:#070709}
+.viewer-controls {display:flex;align-items:center;justify-content:center;gap:1.5rem;padding:.7rem 0}
+.viewer-controls .count {color:#dfdce3;font-size:.9rem;font-variant-numeric:tabular-nums}
+.viewer-controls button {width:2.45rem;height:2.45rem}
+.progress {display:grid;grid-template-columns:40.5% 55.5%;align-items:center;justify-content:space-between}
+.progress .section-heading {margin-bottom:clamp(1.75rem,2.4vw,2.75rem)}
+.milestones {padding:0;list-style:none;display:grid;gap:1.4rem}
+.milestones li {display:flex;gap:1.1rem}
+.milestones .icon {color:#ff4053;width:1.5rem;height:1.5rem}
+.milestones h3 {font-size:clamp(1.05rem,1.39vw,1.36rem);letter-spacing:-.025em;font-weight:680;line-height:1.35}
+.milestones p {color:#c1bdc5;font-size:1rem;line-height:1.55;letter-spacing:-.014em;margin-top:.32rem}
+.lobby {position:relative;overflow:hidden;border-radius:1.25rem;box-shadow:0 10px 70px -18px #7722cb40;isolation:isolate}
+.lobby img {width:100%;height:auto;object-fit:cover}
+.lobby figcaption {position:absolute;inset:auto 0 0;padding:16% 1.6rem 1.2rem;background:linear-gradient(transparent,#0b060dce);font-weight:720;font-size:1.18rem;letter-spacing:-.03em}
+.restaurants article span {position:absolute;top:1rem;left:1rem;font-size:.77rem;line-height:1.3;font-weight:690;border:1px solid #ffffff24;background:#08080bc9;padding:.33rem .65rem;border-radius:.54rem;backdrop-filter:blur(8px)}
+.restaurants article .time {background:#bb112c}
+@media(min-width:801px) and (max-width:1160px) {
+  .topbar {grid-template-columns:auto 1fr auto}
+  nav {justify-content:center}
+  nav a {padding-inline:clamp(.42rem,1vw,.8rem)}
+  .progress {grid-template-columns:46% 50%}
+  .lobby img {aspect-ratio:1.24}
+}
+@media(max-width:800px) {
+  .progress {grid-template-columns:1fr;gap:1.7rem}
+  .milestones {gap:1.2rem}
+  .lobby {border-radius:1rem}
+}
+@media(max-width:540px) {
+  .enlarge {top:.72rem;right:.72rem}
+  .lobby figcaption {padding:18% 1rem .7rem;font-size:1rem}
+  .milestones p {font-size:.94rem}
+  .milestones li {gap:.84rem}
+  .restaurants article span {font-size:.68rem;top:.7rem;left:.7rem}
+  #photo-title {font-size:.9rem}
+  #gallery-view .viewer-bar {padding:.6rem .7rem .6rem 1rem}
+  #gallery-view .circle {flex-shrink:0}
+}

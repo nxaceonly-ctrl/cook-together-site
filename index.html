@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09090b">
-  <meta name="description" content="Dans Cook Together!, gère ton restaurant sur Roblox en solo ou en coop jusqu’à 4. Découvre les maps, le service et les dumplings à collectionner.">
+  <meta name="description" content="Sur Roblox, ouvre ton fast-food en solo ou jusqu’à quatre. Sers un maximum de clients en 10 minutes et cherche les dumplings cachés sur les maps.">
   <meta property="og:title" content="Cook Together! — Le jeu de cuisine sur Roblox">
-  <meta property="og:description" content="Un resto, jusqu’à quatre chefs et un maximum de clients à servir. Un jeu de Serena et Seven.">
-  <meta property="og:image" content="assets/cuisine-en-folie.webp">
+  <meta property="og:description" content="À quatre ou en solo, combien de clients peux-tu servir en 10 minutes ? Un jeu Roblox de Serena et Seven.">
+  <meta property="og:image" content="https://nxaceonly-ctrl.github.io/cook-together-site/assets/chefs-hiver.webp">
+  <meta property="og:image:alt" content="Les chefs de Cook Together! au marché de Noël">
+  <meta name="twitter:card" content="summary_large_image">
   <title>Cook Together! — Le jeu de cuisine sur Roblox</title>
   <link rel="icon" href="assets/signe.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/cuisine-en-folie.webp" as="image">
-  <link rel="stylesheet" href="styles.css">
-  <script src="main.js" defer></script>
+  <link rel="preload" href="assets/chefs-hiver.webp" as="image">
+  <link rel="stylesheet" href="styles.css?v=hiver1">
+  <script src="main.js?v=hiver1" defer></script>
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -27,6 +29,10 @@
     <symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5m-9 5v10M7.5 4.5l9 5V13"/></symbol>
     <symbol id="truck" viewBox="0 0 24 24"><circle cx="6" cy="17.5" r="2.5"/><circle cx="18" cy="17.5" r="2.5"/><path d="M3.5 17.5h-2V5H15v12.5H8.5M15 8h4.5l3 5v4.5h-2M15 13h7.5"/></symbol>
     <symbol id="chef" viewBox="0 0 24 24"><path d="M5 13a4.5 4.5 0 1 1 2.2-8A5.4 5.4 0 0 1 17 5a4.5 4.5 0 1 1 2 8v7c0 1-.7 1.5-1.5 1.5h-11C5.7 21.5 5 21 5 20Zm0 4.6h14"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></symbol>
+    <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-3 8-6 8s-6-3-6-8ZM6 5H2v2a6 6 0 0 0 5 6m11-8h4v2a6 6 0 0 1-5 6M12 16v5m-4 0h8"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
     <symbol id="bell" viewBox="0 0 24 24"><path d="M2 17a10 10 0 0 1 20 0Zm10-10V3m-2 0h4M1 21h22"/></symbol>
   </svg>
 
@@ -37,6 +43,7 @@
     <nav id="navigation" aria-label="Navigation principale">
       <a href="#accueil" aria-current="location">Accueil</a>
       <a href="#jeu">Le jeu</a>
+      <a href="#progression">Progression</a>
       <a href="#maps">Les maps</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -54,7 +61,7 @@
             <svg class="icon" aria-hidden="true"><use href="#roblox"/></svg>Un jeu Roblox
           </div>
           <h1 id="titre"><span class="cook">Cook<svg class="rays" viewBox="0 0 74 62" fill="currentColor" aria-hidden="true"><path d="M8 36 7 9Q7 4 12 4l5 1q5 1 3 6l-7 26q-1 4-5-1ZM24 40 41 9q3-5 7-1l6 5q3 3-1 6L28 43q-7 5-4-3ZM36 51 65 38q5-2 6 3l1 7q.5 4-5 4l-29 4q-7 0-2-5Z"/></svg></span> <em>Together!</em></h1>
-          <p>Gère ton resto, prépare les commandes et sers un max de clients en solo ou avec tes potes&nbsp;!</p>
+          <p>Tu as 10 minutes pour servir un max de clients au fast&#8209;food, en solo ou avec tes potes&nbsp;!</p>
           <div class="hero-actions">
             <a class="btn primary" href="#jeu"><svg class="icon" aria-hidden="true"><use href="#gamepad"/></svg>Découvrir le jeu</a>
             <button type="button" class="btn secondary" id="teaser-open" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Voir le teaser</button>
@@ -63,15 +70,16 @@
 
         <div class="showcase" role="region" aria-label="Cook Together! en images" aria-roledescription="carrousel">
           <div class="slides">
-            <figure class="slide active"><img src="assets/cuisine-en-folie.webp" alt="Les deux chefs de Cook Together! font sauter un burger et des frites." width="1536" height="1024" fetchpriority="high"></figure>
-            <figure class="slide" aria-hidden="true"><img src="assets/place.webp" loading="lazy" alt="La fontaine et le food truck devant les quatre zones de départ du lobby."><figcaption>La place gourmande</figcaption></figure>
-            <figure class="slide" aria-hidden="true"><img src="assets/cuisine.webp" loading="lazy" alt="La cuisine du FastFood et son grand plan de travail avec les ingrédients."><figcaption>En cuisine</figcaption></figure>
-            <figure class="slide" aria-hidden="true"><img src="assets/salle.webp" loading="lazy" alt="La salle du FastFood avec le comptoir et les banquettes rouges."><figcaption>Au comptoir</figcaption></figure>
+            <figure class="slide active"><img src="assets/chefs-hiver.webp" alt="Illustration des deux chefs de Cook Together! avec un burger, des frites et un dumpling en bonnet de Noël." width="1536" height="1024" fetchpriority="high"></figure>
+            <figure class="slide" aria-hidden="true"><img src="assets/place-hiver.webp" loading="lazy" alt="Illustration du lobby enneigé, avec son sapin, ses cadeaux et ses portails lumineux."><figcaption>Le lobby en hiver <small>Illustration</small></figcaption></figure>
+            <figure class="slide" aria-hidden="true"><img src="assets/cuisine.webp" loading="lazy" alt="La cuisine du fast-food et son grand plan de travail avec les ingrédients."><figcaption>En cuisine</figcaption></figure>
+            <figure class="slide" aria-hidden="true"><img src="assets/salle.webp" loading="lazy" alt="La salle du fast-food avec le comptoir et les banquettes rouges."><figcaption>Au comptoir</figcaption></figure>
           </div>
+          <button type="button" class="circle enlarge" aria-label="Agrandir l’image du carrousel" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></button>
           <div class="gallery-controls">
             <div class="dots" role="group" aria-label="Choisir une image">
               <button aria-label="Les chefs" aria-pressed="true"></button>
-              <button aria-label="La place gourmande" aria-pressed="false"></button>
+              <button aria-label="Le lobby en hiver" aria-pressed="false"></button>
               <button aria-label="En cuisine" aria-pressed="false"></button>
               <button aria-label="Au comptoir" aria-pressed="false"></button>
             </div>
@@ -86,7 +94,7 @@
       <div class="highlights">
         <ul class="wrap">
           <li><img src="assets/toque.webp" alt="" width="78" height="78"><div><strong>1 à 4 joueurs</strong><span>Solo ou coop</span></div></li>
-          <li><img src="assets/burger.webp" alt="" width="78" height="78"><div><strong>Ton restaurant</strong><span>Cuisine et service</span></div></li>
+          <li><img src="assets/burger.webp" alt="" width="78" height="78"><div><strong>10 minutes</strong><span>Au fast-food</span></div></li>
           <li><img src="assets/carte.webp" alt="" width="78" height="78"><div><strong>6 maps</strong><span>Au programme</span></div></li>
           <li><img src="assets/dumpling.webp" alt="" width="78" height="78"><div><strong>Dumplings</strong><span>À collectionner</span></div></li>
         </ul>
@@ -99,10 +107,11 @@
       </div>
       <div class="service">
         <div class="station-image" aria-live="polite">
-          <img id="photo-poste" width="1600" height="900" src="assets/cuisine.webp" alt="La cuisine du FastFood et ses postes de découpe, de cuisson et de dressage." loading="lazy">
+          <img id="photo-poste" width="1600" height="900" src="assets/cuisine.webp" alt="La cuisine du fast-food et ses postes de découpe, de cuisson et de dressage." loading="lazy">
+          <button type="button" class="circle enlarge" aria-label="Agrandir la vue du restaurant" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></button>
         </div>
         <div class="stations" role="group" aria-label="Découvre les tâches du restaurant">
-          <button type="button" class="station" aria-expanded="true" aria-controls="cuisine-info" data-src="cuisine" data-alt="La cuisine du FastFood et ses postes de découpe, de cuisson et de dressage.">
+          <button type="button" class="station" aria-expanded="true" aria-controls="cuisine-info" data-src="cuisine" data-alt="La cuisine du fast-food et ses postes de découpe, de cuisson et de dressage.">
             <svg class="icon" aria-hidden="true"><use href="#chef"/></svg>
             <span><strong>Passe en cuisine</strong><span id="cuisine-info">Fais cuire les steaks, monte les burgers et surveille les frites. Il manque la sauce&nbsp;? Vérifie la commande avant d’envoyer&nbsp;!</span></span>
           </button>
@@ -110,7 +119,7 @@
             <svg class="icon" aria-hidden="true"><use href="#bell"/></svg>
             <span><strong>Sers tes clients</strong><span id="service-info" hidden>Un menu à la mayo, deux au ketchup… Prépare chaque assiette et apporte la bonne commande au bon client.</span></span>
           </button>
-          <button type="button" class="station" aria-expanded="false" aria-controls="stock-info" data-src="commandes" data-alt="L’écran d’approvisionnement du FastFood, avec les stocks et les prix des ingrédients.">
+          <button type="button" class="station" aria-expanded="false" aria-controls="stock-info" data-src="commandes" data-alt="L’écran d’approvisionnement du fast-food, avec les stocks et les prix des ingrédients.">
             <svg class="icon" aria-hidden="true"><use href="#box"/></svg>
             <span><strong>Gère tes stocks</strong><span id="stock-info" hidden>Il ne reste que deux pains en réserve&nbsp;? Garde un œil sur ta caisse et commande les ingrédients avant le prochain rush.</span></span>
           </button>
@@ -122,20 +131,42 @@
       </div>
     </section>
 
+    <section id="progression" class="section wrap progress" aria-labelledby="titre-progress">
+      <div>
+        <div class="section-heading">
+          <p class="eyebrow">Progression</p>
+          <h2 id="titre-progress">Après <em>le rush.</em></h2>
+        </div>
+        <ul class="milestones">
+          <li><svg class="icon" aria-hidden="true"><use href="#star"/></svg>
+            <div><h3>Ton bilan en cuisine</h3><p>Retrouve sur ton profil tes étoiles, tes journées terminées et tes commandes parfaites.</p></div></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#trophy"/></svg>
+            <div><h3>12 trophées à débloquer</h3><p>Regarde quels trophées te manquent et choisis ton prochain défi entre deux services.</p></div></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#search"/></svg>
+            <div><h3>La chasse aux dumplings</h3><p>Explore les recoins de chaque map pour dénicher les petits raviolis cachés et compléter ta collection.</p></div></li>
+        </ul>
+      </div>
+      <figure class="lobby">
+        <img src="assets/place-hiver.webp" width="1672" height="941" alt="Un petit burger et un dumpling encadrent la place enneigée du lobby." loading="lazy">
+        <figcaption>Le lobby en hiver <small>Illustration</small></figcaption>
+        <button type="button" class="circle enlarge" aria-label="Agrandir l’illustration du lobby" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></button>
+      </figure>
+    </section>
+
     <section id="maps" class="section wrap" aria-labelledby="titre-maps">
       <div class="section-heading">
         <p class="eyebrow">Les maps</p>
         <h2 id="titre-maps">Six restos, <em>six spécialités.</em></h2>
       </div>
       <div class="restaurants">
-        <article><img src="assets/fastfood.webp" alt="" loading="lazy" width="623" height="414"><div><h3>FastFood</h3><p>Burgers et frites</p></div></article>
-        <article><img src="assets/poissonnerie.webp" alt="" loading="lazy" width="623" height="414"><div><h3>Poissonnerie</h3><p>Poissons et crustacés</p></div></article>
-        <article><img src="assets/japonais.webp" alt="" loading="lazy" width="623" height="414"><div><h3>Japonais</h3><p>Sushis et nems</p></div></article>
-        <article><img src="assets/pizzeria.webp" alt="" loading="lazy" width="623" height="414"><div><h3>Pizzeria</h3><p>Pizzas au feu de bois</p></div></article>
-        <article><img src="assets/cremerie.webp" alt="" loading="lazy" width="623" height="414"><div><h3>Crèmerie</h3><p>Glaces et sorbets</p></div></article>
-        <article><img src="assets/coree.webp" alt="" loading="lazy" width="623" height="414"><div><h3>Corée</h3><p>Ramens</p></div></article>
+        <article><img src="assets/fastfood.webp" alt="" loading="lazy" width="623" height="414"><div><span class="time">10 min</span><h3>Fast-food</h3><p>Burgers et frites</p></div></article>
+        <article><img src="assets/poissonnerie.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Poissonnerie</h3><p>Poissons et crustacés</p></div></article>
+        <article><img src="assets/japonais.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Japonais</h3><p>Sushis et nems</p></div></article>
+        <article><img src="assets/pizzeria.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Pizzeria</h3><p>Pizzas au feu de bois</p></div></article>
+        <article><img src="assets/cremerie.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Crèmerie</h3><p>Glaces et sorbets</p></div></article>
+        <article><img src="assets/coree.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Corée</h3><p>Ramens</p></div></article>
       </div>
-      <p class="note">Aperçu illustré des six univers prévus dans Cook Together!</p>
+      <p class="note">Aperçu illustré des maps de Cook Together! On commence par le fast-food. Les cinq autres restos sont au programme.</p>
     </section>
 
     <section id="faq" class="section wrap faq" aria-labelledby="titre-faq">
@@ -144,9 +175,9 @@
         <h2 id="titre-faq">Une <em>question&nbsp;?</em></h2>
       </div>
       <div class="questions">
-        <details><summary>Comment lancer une partie&nbsp;?</summary><p>Dans Roblox, rejoins Cook Together! puis choisis la taille de ton équipe sur la place de départ. Une fois au restaurant, le but est de servir le plus de clients possible.</p></details>
+        <details><summary>Comment lancer une partie&nbsp;?</summary><p>Dans le lobby de Cook Together!, rejoins le portail du fast-food et choisis la taille de ton équipe. Tu as ensuite 10 minutes pour servir le plus de clients possible.</p></details>
         <details><summary>On peut jouer à combien&nbsp;?</summary><p>Tu peux gérer le restaurant seul ou faire équipe à deux, trois ou quatre. En coop, chacun peut s’occuper d’une tâche, des livraisons au service.</p></details>
-        <details><summary>C’est quoi les dumplings&nbsp;?</summary><p>Ce sont les petits raviolis à collectionner dans Cook Together! Tu peux compléter ta collection au fil des parties.</p></details>
+        <details><summary>C’est quoi les dumplings&nbsp;?</summary><p>Ce sont de petits raviolis cachés sur les maps. Ouvre l’œil pendant tes parties pour tous les retrouver&nbsp;!</p></details>
         <details><summary>Qui est derrière le jeu&nbsp;?</summary><p>Serena et Seven ont fondé Cook Together! On partage les coulisses du projet et les nouveautés sur <a target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@playcooktogether/">@playcooktogether</a>.</p></details>
       </div>
     </section>
@@ -161,10 +192,25 @@
     </div>
   </footer>
 
+  <dialog id="gallery-view" aria-labelledby="photo-title">
+    <div class="viewer">
+      <div class="viewer-bar">
+        <strong id="photo-title" aria-live="polite"></strong>
+        <button class="circle" aria-label="Fermer la galerie" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+      </div>
+      <img class="large-photo" alt="">
+      <div class="viewer-controls">
+        <button class="circle previous" aria-label="Photo précédente"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+        <span class="count"></span>
+        <button class="circle next" aria-label="Photo suivante"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="teaser" aria-label="Teaser de Cook Together!">
     <div class="viewer">
       <div class="viewer-bar"><strong>Cook Together! <span>· Teaser</span></strong><button class="circle" aria-label="Fermer le teaser" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
-      <video playsinline controls preload="none" aria-label="Teaser de Cook Together!, 20 secondes" poster="assets/cuisine-en-folie.webp">
+      <video playsinline controls preload="none" aria-label="Teaser de Cook Together!, 20 secondes" poster="assets/chefs-hiver.webp">
         <source src="assets/teaser.mp4" type="video/mp4">
         <track kind="captions" label="Français" srclang="fr" src="assets/teaser.vtt">
         <a href="assets/teaser.mp4">Ouvrir la vidéo</a>
