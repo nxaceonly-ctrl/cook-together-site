@@ -1,0 +1,111 @@
+name: Statistiques de Cook Together!
+on:
+  workflow_dispatch:
+  # Décommenter ces deux lignes à l’ouverture du jeu.
+  # schedule:
+  #   - cron: '4,14,24,34,44,54 * * * *'
+
+concurrency:
+  group: roblox-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: index.html
+          sparse-checkout-cone-mode: false
+      - name: Lire les compteurs publics de Roblox
+        shell: bash
+        run: |
+          cp index.html "$RUNNER_TEMP/index.html"
+          cd "$RUNNER_TEMP"
+          python3 - <<'PY'
+          import json
+          import re
+          from datetime import datetime, timezone
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.request import urlopen
+
+
+          class Config(HTMLParser):
+              place = ""
+
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  if tag == "meta" and values.get("name") == "roblox-place-id":
+                      self.place = (values.get("content") or "").strip()
+
+
+          def get(url):
+              with urlopen(url, timeout=12) as response:
+                  return json.load(response)
+
+
+          def count(value):
+              if type(value) is not int or value < 0:
+                  raise ValueError("Indicateur Roblox invalide")
+              return value
+
+
+          def collect(place):
+              if not re.fullmatch(r"[1-9][0-9]{0,18}", place):
+                  raise ValueError("Place ID invalide")
+              universe = get(f"https://apis.roblox.com/universes/v1/places/{place}/universe")["universeId"]
+              if type(universe) is not int or universe < 1:
+                  raise ValueError("Expérience Roblox introuvable")
+              api = "https://games.roblox.com/v1/games"
+              query = f"?universeIds={universe}"
+              game = next(g for g in get(api + query)["data"] if g["id"] == universe)
+              if str(game["rootPlaceId"]) != place:
+                  raise ValueError("Utiliser le Place ID du lobby de départ")
+              try:
+                  votes = get(api + "/votes" + query)["data"]
+                  likes = count(next(v["upVotes"] for v in votes if v["id"] == universe))
+              except (OSError, ValueError, KeyError, TypeError, StopIteration):
+                  likes = None
+              return dict(placeId=place, universeId=str(universe), playing=count(game["playing"]),
+                          visits=count(game["visits"]), favorites=count(game["favoritedCount"]),
+                          likes=likes, updatedAt=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+
+          if __name__ == "__main__":
+              config = Config()
+              config.feed(Path("index.html").read_text(encoding="utf-8"))
+              if config.place:
+                  data = collect(config.place)
+                  temp = Path("stats.json.tmp")
+                  temp.write_text(json.dumps(data) + "\n", encoding="utf-8")
+                  temp.replace("stats.json")
+              else:
+                  print("Place ID absent. Aucune mise à jour.")
+          PY
+      - name: Actualiser uniquement stats.json sur la branche roblox-stats
+        shell: bash
+        run: |
+          set -eu
+          test -s "$RUNNER_TEMP/stats.json" || exit 0
+          export GIT_INDEX_FILE="$RUNNER_TEMP/roblox-index"
+          branch=refs/heads/roblox-stats
+          parent=()
+          remote=$(git ls-remote --heads origin "$branch")
+          if [[ -n "$remote" ]]; then
+            git fetch --depth=1 origin "$branch"
+            git read-tree FETCH_HEAD
+            parent=(-p FETCH_HEAD)
+          else
+            git read-tree --empty
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/stats.json")
+          git update-index --add --cacheinfo "100644,$blob,stats.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git commit-tree "$(git write-tree)" "${parent[@]}" -m "Statistiques Roblox")
+          git push origin "$commit:$branch"
