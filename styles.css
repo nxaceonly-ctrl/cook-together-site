@@ -647,3 +647,25 @@ footer .wrap {position:relative}
  .tour-rooms {bottom:.4rem;padding:.21rem}
  .tour-rooms button {padding:.34rem .68rem}
 }
+
+/* Profils de l’équipe, modèle interactif et portrait Roblox */
+.portrait-toggle {display:flex;align-items:center;justify-content:center;gap:.22rem;border-radius:.9rem;width:max-content;max-width:96%;margin:1rem auto 0;background:#09090b94;border:1px solid #fff2;padding:.25rem}
+.portrait-toggle button {border-radius:.68rem;font-size:.885rem;font-weight:650;letter-spacing:-.018em;line-height:1.35;padding:.53rem clamp(.62rem,1vw,.92rem);color:#c3bfc9;transition:background .2s,color .2s}
+.portrait-toggle button:hover {color:#fff}
+.portrait-toggle button[aria-pressed=true] {color:#fff;background:linear-gradient(115deg,var(--accent-a),var(--accent-b));box-shadow:0 2px 12px #0004}
+.chef-card {background:radial-gradient(ellipse at 50% 40%,#97565885,transparent 67%),linear-gradient(160deg,#1d1318,#100e12)}
+.chef-card:nth-child(2) {background:radial-gradient(ellipse at 50% 40%,#746e8291,transparent 67%),linear-gradient(160deg,#1e1a20,#101013)}
+.sculpture {padding-top:.85rem}
+.sculpture .official {width:100%;height:auto;aspect-ratio:1.1;object-fit:contain;filter:drop-shadow(0 10px 12px #0006);pointer-events:none}
+.sculpture .official.seven {transform:translateY(4%) scale(1.16)}
+.signature {position:relative;padding:.6rem .5rem 1.6rem}
+.signature a {display:inline-flex;align-items:center;gap:.42rem;font-weight:650;font-size:.95rem;line-height:1.4;margin-top:.85rem;color:#ffe1de;border:1px solid #ffffff20;background:#ffffff09;border-radius:.73rem;padding:.55rem .93rem;transition:background .24s}
+.signature a:hover {background:#fff2}
+.signature .icon {width:1rem;height:1rem}
+#roblox #freshness {font-size:.92rem;margin:1.05rem 0 1.22rem}
+@media(min-width:541px) and (max-width:680px), (min-width:981px) and (max-width:1080px), (max-width:340px) {
+  .portrait-toggle button {font-size:.8rem;padding:.52rem .55rem}
+  .sculpture .circle {width:1.95rem;height:1.95rem}
+  .sculpture .previous {left:.4rem}
+  .sculpture .next {right:.4rem}
+}

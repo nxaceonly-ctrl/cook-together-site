@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="roblox-place-id" content="">
+  <meta name="roblox-place-id" content="76222594112699">
+  <meta name="roblox-universe-id" content="10793725940">
   <meta name="theme-color" content="#09090b">
   <meta name="description" content="Sur Roblox, ouvre ton fast-food en solo ou jusqu’à quatre. Sers un maximum de clients en 10 minutes et cherche les dumplings cachés sur les maps.">
   <meta property="og:title" content="Cook Together! — Le jeu de cuisine sur Roblox">
@@ -15,8 +16,8 @@
   <link rel="icon" href="assets/signe.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/chefs-hiver.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=service3">
-  <script src="main.js?v=service3" defer></script>
+  <link rel="stylesheet" href="styles.css?v=service4">
+  <script src="main.js?v=service4" defer></script>
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -80,7 +81,7 @@
           <h1 id="titre"><span class="cook">Cook<svg class="rays" viewBox="0 0 74 62" fill="currentColor" aria-hidden="true"><path d="M8 36 7 9Q7 4 12 4l5 1q5 1 3 6l-7 26q-1 4-5-1ZM24 40 41 9q3-5 7-1l6 5q3 3-1 6L28 43q-7 5-4-3ZM36 51 65 38q5-2 6 3l1 7q.5 4-5 4l-29 4q-7 0-2-5Z"/></svg></span> <em>Together!</em></h1>
           <p>Tu as 10 minutes pour servir un max de clients au fast&#8209;food, en solo ou avec tes potes&nbsp;!</p>
           <div class="hero-actions">
-            <a class="btn primary play-now" href="#roblox"><svg class="icon" aria-hidden="true"><use href="#gamepad"/></svg>Jouer <small>Bientôt</small></a>
+            <a class="btn primary play-now" href="https://www.roblox.com/fr/games/76222594112699/Cook-Together" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#gamepad"/></svg>Jouer <small>Bientôt</small></a>
             <button type="button" class="btn secondary" id="teaser-open" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Voir le teaser</button>
           </div>
           <div class="quick-links">
@@ -224,22 +225,36 @@
       <div class="section-heading">
         <p class="eyebrow">L’équipe</p>
         <h2 id="titre-equipe">Derrière <em>les fourneaux.</em></h2>
-        <p class="note">Serena et Seven ont créé Cook Together! Fais tourner leurs figurines de chefs en 3D.</p>
+        <p class="note">Serena et Seven ont créé Cook Together! Fais tourner les figurines inspirées de leurs tenues ou passe aux portraits officiels Roblox.</p>
       </div>
       <div class="team">
         <article class="chef-card">
-          <div class="sculpture"><canvas data-chef="serena" tabindex="0" role="img" aria-label="Figurine de Serena en tenue de chef. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
+          <div class="portrait-toggle" role="group" aria-label="Vue de Serena">
+            <button type="button" aria-pressed="true" data-portrait="model">Figurine 3D</button>
+            <button type="button" aria-pressed="false" data-portrait="official">Portrait Roblox</button>
+          </div>
+          <div class="sculpture">
+            <img class="official serena" src="assets/serena.png" width="720" height="720" alt="Portrait officiel Roblox de @Sinina85" loading="lazy" hidden>
+            <canvas data-chef="serena" tabindex="0" role="img" aria-label="Figurine 3D inspirée de l’avatar Roblox de Serena. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
             <button type="button" class="circle previous" data-turn="-1" aria-label="Tourner Serena à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
             <button type="button" class="circle next" data-turn="1" aria-label="Tourner Serena à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
           </div>
-          <div class="signature"><h3>Serena</h3><span>Cofondatrice</span></div>
+          <div class="signature"><h3>Serena</h3><span>Cofondatrice</span>
+            <a href="https://www.roblox.com/users/909570173/profile" target="_blank" rel="noopener noreferrer" aria-label="Profil Roblox de Serena, @Sinina85 (nouvel onglet)"><svg class="icon" aria-hidden="true"><use href="#roblox-icon"/></svg>@Sinina85</a></div>
         </article>
         <article class="chef-card">
-          <div class="sculpture"><canvas data-chef="seven" tabindex="0" role="img" aria-label="Figurine de Seven en tenue de chef. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
+          <div class="portrait-toggle" role="group" aria-label="Vue de Seven">
+            <button type="button" aria-pressed="true" data-portrait="model">Figurine 3D</button>
+            <button type="button" aria-pressed="false" data-portrait="official">Portrait Roblox</button>
+          </div>
+          <div class="sculpture">
+            <img class="official seven" src="assets/seven.png" width="720" height="720" alt="Portrait officiel Roblox de @SlendAdri" loading="lazy" hidden>
+            <canvas data-chef="seven" tabindex="0" role="img" aria-label="Figurine 3D inspirée de l’avatar Roblox de Seven. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
             <button type="button" class="circle previous" data-turn="-1" aria-label="Tourner Seven à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
             <button type="button" class="circle next" data-turn="1" aria-label="Tourner Seven à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
           </div>
-          <div class="signature"><h3>Seven</h3><span>Cofondateur</span></div>
+          <div class="signature"><h3>Seven</h3><span>Cofondateur</span>
+            <a href="https://www.roblox.com/users/336776450/profile" target="_blank" rel="noopener noreferrer" aria-label="Profil Roblox de Seven, @SlendAdri (nouvel onglet)"><svg class="icon" aria-hidden="true"><use href="#roblox-icon"/></svg>@SlendAdri</a></div>
         </article>
         <button type="button" class="find find-6" data-find="6" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button>
       </div>
@@ -251,7 +266,7 @@
         <h2 id="titre-faq">Une <em>question&nbsp;?</em></h2>
       </div>
       <div class="questions">
-        <details><summary>Comment lancer une partie&nbsp;?</summary><p>Dans le lobby de Cook Together!, rejoins le portail du fast-food et choisis la taille de ton équipe. Tu as ensuite 10 minutes pour servir le plus de clients possible.</p></details>
+        <details><summary>Comment lancer une partie&nbsp;?</summary><p>Ouvre <a target="_blank" rel="noopener noreferrer" href="https://www.roblox.com/fr/games/76222594112699/Cook-Together">Cook Together! sur Roblox</a>, rejoins le portail du fast-food dans le lobby et choisis la taille de ton équipe. Tu as ensuite 10 minutes pour servir le plus de clients possible.</p></details>
         <details><summary>On peut jouer à combien&nbsp;?</summary><p>Tu peux gérer le restaurant seul ou faire équipe à deux, trois ou quatre. En coop, chacun peut s’occuper d’une tâche, des livraisons au service.</p></details>
         <details><summary>C’est quoi les dumplings&nbsp;?</summary><p>Ce sont de petits raviolis cachés sur les maps. Ouvre l’œil pendant tes parties pour tous les retrouver&nbsp;!</p></details>
         <details><summary>Comment trouver les sept dumplings du site&nbsp;?</summary><p>Cherche les petits raviolis qui dépassent des images. Touche-les pour les ajouter à ta collection, puis ouvre le compteur en haut de la page pour obtenir un indice. Ta collection reste dans ce navigateur.</p></details>
@@ -276,13 +291,13 @@
   <dialog id="roblox" class="popup" aria-labelledby="roblox-title">
     <button type="button" class="circle dismiss" aria-label="Fermer les statistiques" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
     <p class="eyebrow">Roblox</p><h2 id="roblox-title">Bientôt en jeu</h2>
-    <p id="availability">Le fast-food se prépare à ouvrir ses portes. Le bouton Jouer et les statistiques seront disponibles à la sortie du jeu.</p>
+    <p id="availability">Le jeu est encore privé. Dès son ouverture sur Roblox, tu pourras lancer ta partie ici.</p>
     <dl id="numbers">
       <div><dt>En ligne</dt><dd data-stat="playing">—</dd></div><div><dt>Visites</dt><dd data-stat="visits">—</dd></div>
       <div><dt>Favoris</dt><dd data-stat="favorites">—</dd></div><div><dt>J’aime</dt><dd data-stat="likes">—</dd></div>
     </dl>
     <p id="freshness" role="status" hidden></p>
-    <a class="btn primary" id="launch-info" href="https://www.tiktok.com/@playcooktogether/" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#tiktok"/></svg>Suivre les annonces</a>
+    <a class="btn primary" id="launch-info" href="https://www.roblox.com/fr/games/76222594112699/Cook-Together" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#roblox-icon"/></svg>Voir le jeu sur Roblox</a>
   </dialog>
   <dialog id="options" class="popup" aria-labelledby="options-title">
     <button type="button" class="circle dismiss" aria-label="Fermer les réglages" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>

@@ -358,55 +358,95 @@ lightbox.addEventListener('keydown', event => {
   };
   $('[data-lobby]').onclick=()=>viewImage(1);
 
-  const placeId=$('meta[name=roblox-place-id]').content.trim();
-  const playable=/^[1-9]\d{0,18}$/.test(placeId);
-  const play=$('.play-now'),launch=$('#launch-info');
-  function showInfo(e){ e.preventDefault();popup.showModal();if(playable)refreshStats() }
-  $('[data-roblox]').addEventListener('click',showInfo);
-  if(!playable){
-    play.setAttribute('aria-haspopup','dialog');play.addEventListener('click',showInfo);
-  } else {
-    play.querySelector('small').remove();
-    play.href='https://www.roblox.com/games/start?placeId='+placeId;
-    launch.href='https://www.roblox.com/games/'+placeId;
-    launch.textContent='Fiche Roblox';
-    $('#roblox-title').textContent='Cook Together!';
-    $('#availability').textContent='Statistiques publiques de l’expérience sur Roblox.';
-  }
-  const statURL='https://raw.githubusercontent.com/nxaceonly-ctrl/cook-together-site/roblox-stats/stats.json';
+  // Seul un relevé récent de l'univers correspondant permet le lancement direct.
+  const placeId=$('meta[name=roblox-place-id]').content;
+  const universeId=$('meta[name=roblox-universe-id]').content;
+  const url='https://raw.githubusercontent.com/nxaceonly-ctrl/cook-together-site/roblox-stats/stats.json';
+  const play=$('.play-now'), chip=play.querySelector('small'), launch=$('#launch-info');
+  const title=$('#roblox-title'), availability=$('#availability');
   const notice=$('#freshness'), fields=all('[data-stat]');
   const format=new Intl.NumberFormat('fr-FR');
-  let loading=false, lastCheck=0, lastDate=0, statTimer;
-  async function refreshStats(){
-    if(!playable||loading||document.hidden||Date.now()-lastCheck<30000)return;
+  let loading=false, lastCheck=0, lastDate=0, current=null, direct=false;
+
+  function updateGame(){
+    const stale=Date.now()-lastDate>3600000;
+    const known=current!==null;
+    direct=known && current.public && !stale;
+    play.href=direct?'https://www.roblox.com/games/start?placeId='+placeId:launch.href;
+    if(direct)play.removeAttribute('aria-haspopup');
+    else play.setAttribute('aria-haspopup','dialog');
+    chip.hidden=direct;
+    chip.textContent=known&&current.public&&stale?'Roblox':'Bientôt';
+    title.textContent=direct?'Cook Together!':known&&current.public?'Accès à vérifier':'Bientôt en jeu';
+    if(direct){
+      availability.textContent='Les statistiques de Cook Together! sur Roblox sont relevées environ toutes les dix minutes.';
+    }else if(known&&current.public){
+      availability.textContent='Le dernier relevé date de plus d’une heure. Vérifie la disponibilité sur Roblox.';
+    }else{
+      availability.textContent='Le jeu est encore privé. Dès son ouverture sur Roblox, tu pourras lancer ta partie ici.';
+    }
+    for(const field of fields){
+      const value=direct?current[field.dataset.stat]:null;
+      field.textContent=Number.isSafeInteger(value)&&value>=0?format.format(value):'—';
+    }
     notice.hidden=false;
-    loading=true;lastCheck=Date.now();
-    if(!lastDate)notice.textContent='Lecture des compteurs…';
-    try{
-      const res=await fetch(statURL,{cache:'no-store',signal:AbortSignal.timeout(8500),credentials:'omit'});
-      if(!res.ok)throw Error('Statistiques indisponibles');
-      const data=await res.json(),time=Date.parse(data.updatedAt);
-      if(data.placeId!==placeId||!Number.isFinite(time)||time>Date.now()+60000||time<lastDate)throw Error('Source incorrecte');
-      if(!fields.every(el=>{
-        const key=el.dataset.stat,v=data[key];
-        return (key==='likes'&&v===null)||(Number.isSafeInteger(v)&&v>=0);
-      }))throw Error('Données incorrectes');
-      lastDate=time;
-      for(const el of fields){
-        const value=data[el.dataset.stat];
-        el.textContent=value===null?'—':format.format(value);
-      }
-      notice.textContent=(Date.now()-time>1200000?'Dernier relevé disponible · ':'Mis à jour le ')+new Date(time).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
-    }catch{
-      notice.textContent=lastDate?'Dernier relevé disponible · '+new Date(lastDate).toLocaleString('fr-FR'):'Les compteurs Roblox sont momentanément indisponibles.';
-    }finally{loading=false;}
+    if(!known){
+      notice.textContent=loading?'Vérification en cours…':'Vérification momentanément indisponible. Consulte la fiche Roblox.';
+    }else if(!current.public){
+      notice.textContent='Les compteurs apparaîtront à l’ouverture du jeu.';
+    }else{
+      const stamp=new Date(lastDate).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+      const missing=fields.every(node=>node.textContent==='—');
+      notice.textContent=missing&&!stale?'Les compteurs ne sont pas encore disponibles.':'Dernier relevé · '+stamp;
+    }
   }
-  popup.addEventListener('close',()=>clearInterval(statTimer));
-  if(playable){
-    popup.addEventListener('toggle',()=>{clearInterval(statTimer);if(popup.open)statTimer=setInterval(refreshStats,60000)});
-    document.addEventListener('visibilitychange',()=>{if(popup.open)refreshStats()});
+
+  async function refreshStats(){
+    if(loading||document.hidden||Date.now()-lastCheck<30000)return;
+    loading=true;lastCheck=Date.now();
+    const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),9000);
+    try{
+      const res=await fetch(url,{cache:'no-store',signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+      if(!res.ok)throw Error('Indisponible');
+      const data=await res.json(),time=Date.parse(data.updatedAt);
+      if(data.placeId!==placeId||data.universeId!==universeId||typeof data.public!=='boolean'||
+         !Number.isFinite(time)||time>Date.now()+300000||time<lastDate)throw Error('Source incorrecte');
+      current=data;lastDate=time;
+    }catch{ /* Conserver le dernier état confirmé en cas de coupure. */ }
+    finally{clearTimeout(timeout);loading=false;updateGame()}
+  }
+  function showInfo(){
+    refreshStats();
+    updateGame();
+    popup.showModal();
+  }
+  play.addEventListener('click',event=>{
+    updateGame();
+    if(direct||event.ctrlKey||event.metaKey||event.shiftKey)return;
+    event.preventDefault();
+    showInfo();
+  });
+  $('[data-roblox]').addEventListener('click',showInfo);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden){updateGame();refreshStats()}
+  });
+  window.addEventListener('pageshow',refreshStats);
+  setInterval(()=>{if(!document.hidden){updateGame();refreshStats()}},120000);
+  refreshStats();
+
+  // Le portrait Roblox et la figurine sont deux vues de la même personne.
+  for(const card of all('.chef-card')){
+    const canvas=card.querySelector('canvas'), portrait=card.querySelector('.official');
+    const choices=[...card.querySelectorAll('[data-portrait]')];
+    const change=official=>{
+      canvas.hidden=official; portrait.hidden=!official;
+      for(const ctrl of card.querySelectorAll('[data-turn]'))ctrl.hidden=official;
+      for(const choice of choices)choice.setAttribute('aria-pressed',String((choice.dataset.portrait==='official')===official));
+    };
+    for(const choice of choices)choice.addEventListener('click',()=>change(choice.dataset.portrait==='official'));
   }
 })();
+
 
 // Projection rectilinéaire du panorama équirectangulaire, même sans WebGL.
 (() => {
@@ -526,6 +566,7 @@ lightbox.addEventListener('keydown', event => {
     clearTimeout(timer);cancelAnimationFrame(scheduled);scheduled=0;canvas.width=1;
   });
 })();
+
 ;(() => {
   'use strict';
   // Petites figurines en 3D. Maillages et rendu local, sans requête externe.
@@ -550,7 +591,7 @@ lightbox.addEventListener('keydown', event => {
     return [x,y,cross(x,y)];
   };
 
-  function sculpt(serena) {
+  function sculpt(serena,portrait) {
     const vertices=[], triangles=[];
     let origin=zero, frame=axes;
     function group(center,axesHere,draw) {
@@ -634,209 +675,196 @@ lightbox.addEventListener('keydown', event => {
       ball(points[0],r,c,8,6);
       ball(points[points.length-1],r,c,8,6);
     }
-    const skin=0xffc096, blush=0xff8979, black=0x1d1922, ink=0x130c14,
-      gold=0xffb52b, white=0xfff8ef, cream=0xf5e2cd, scarlet=0xe91435, wine=0x9b1125,
-      chestnut=0x79301c, copper=0xad481d, espresso=0x451721, jacket=serena ? white : 0x292430;
-    const darker=serena?wine:0x15131f;
-    function face(){
-      box(zero,[2.04,1.83,1.78],skin,.39,3);
-      for(const s of [-1,1]) {
-        ball([s*.61,-.164,.887],[.137,.065,.016],blush);
-        if(serena && s===-1){
-          ball([-.386,.073,.895],[.113,.204,.044],ink);
-          ball([-.411,.147,.937],[.032,.043,.012],white,8,6);
-          cord([[-.458,.148,.91],[-.54,.166,.91],[-.572,.242,.91]],.024,ink);
-        } else {
-          const eye=serena ? [[.226,.05,.91],[.36,.174,.91],[.538,.046,.91]] :
-            [[s*.227,.048,.91],[s*.27,.273,.91],[s*.482,.273,.91],[s*.544,.048,.91]];
-          cord(eye,.045,ink);
-          if(serena) for(let j=0;j<2;j++)cord([[.424+j*.06,.102-j*.033,.91],[.475+j*.071,.155-j*.016,.91]],.020,ink);
-        }
-      }
-      // Bouche ouverte, langue et fossettes.
-      const mouth=[[-.354,-.227,.909],[0,-.283,.91],[.354,-.227,.909]];
-      const hollow=[[-.354,-.227,.909],[-.268,-.706,.91],[.268,-.706,.91],[.354,-.227,.909]];
-      cord(mouth,.042,ink); cord(hollow,.042,ink);
-      surface(2,18,false,(i,j)=>{
-        const t=j/18, u=1-t;
-        const p=i?[-.354*u**3-3*.268*u*u*t+3*.268*u*t*t+.354*t**3,-.227-1.437*u*t,.907]:[-.354+.708*t,-.227-.112*u*t,.907];
-        vertex(p,axes[2],ink);
-      });
-      surface(2,16,false,(i,j)=>{
-        const t=j/16, u=1-t;
-        vertex([-.244+.488*t,-.465+(i?-.395:.346)*u*t,.915],axes[2],0xff4167);
-      });
+    const ink=0x17151c, dark=0x222029, ivory=0xeeeef1, metal=0xbbc5d5, skin=0xe1bfb0;
+    const chocolate=0x48322b, mocha=0x372721;
+    function segment(a,b,w,d,color,bevel=.043){
+      const diff=sub(a,b);
+      group(mul(add(a,b),.5),along(diff),()=>box(zero,[w,Math.hypot(...diff)+.06,d],color,bevel));
     }
-    function lock(points,r,c) {
-      curve(points,r,c,12,10);
-      const sheen=points.map(([x,y,z],i)=>[x+.035,y+.01,z+r[i]*.95]);
-      curve(sheen,[.001,.055,.05,.001],c===chestnut ? 0xb44a22 : 0xd56b28,11,6);
+    function lock(points,width,c,tone){
+      curve(points,width,c,10,9);
+      if(tone){
+        const line=points.map(([x,y,z],i)=>[x-.02,y+.009,z+width[i]*.976]);
+        curve(line,width.map((r,i)=>i===0||i===width.length-1 ? .002 : .147*r),tone,10,5);
+      }
     }
-    function sevenHair(){
-      ball([0,.53,-.42],[1.16,.83,.76],espresso,20);
-      for(let j=-2;j<=2;j++){
-        const x=j*.35;
-        curve([[x*.91,.98,-.757],[x*1.14,.748,-1.153],[x*1.19,.166,-1.019],[x*1.17,-.343,-.963]],[.109,.34,.284,.032],j%2?chestnut:0x682216,10,9);
-      }
-      for(const s of [-1,1]){
-        for(let j=0;j<4;j++) {
-          const z=.56-.4*j;
-          lock([[.67*s,.98,z],[1.16*s,.89,z],[1.21*s,.31,z],[1.09*s,-.376+.048*j,z]],[.16,.278,.215,.025],j%2?chestnut:0x672416);
-        }
-      }
-      lock([[.14,.832,.725],[-.686,1.12,.853],[-.99,.63,.784],[-.846,-.105,.897]],[.199,.351,.255,.035],copper);
-      lock([[.033,.812,.868],[-.455,.999,.921],[-.701,.621,.969],[-.55,.336,.907]],[.195,.221,.209,.018],chestnut);
-      lock([[-.084,.907,.74],[.748,1.168,.757],[.994,.456,.892],[.868,-.036,.825]],[.127,.356,.226,.044],copper);
-      lock([[-.199,.905,.942],[.096,.968,1.12],[.197,.665,1.15],[.086,.164,.993]],[.142,.268,.181,.019],0x933519);
-      group([0,1.19,-.068],rot(.02),()=>{
-        spin(zero,[[0,-.362],[1.097,-.362],[1.153,-.321],[1.153,.275],[1.133,.3],[0,.3]],black,32);
-        for(const y of [-.333,.243])spin([0,y,0],[[1.126,-.038],[1.169,-.036],[1.176,.028],[1.126,.04]],cream,32);
-        ball([0,.613,0],[1.235,.741,1.122],white,28,12);
-        for(let i=0;i<13;i++) {
-          const t=i*tau/13;
-          group([sin(t)*.973,.64,cos(t)*.973],rot(0,t,.17),()=>ball(zero,[.412,.582,.435],i%2?white:0xfff4e3,12,10));
-        }
-        for(const a of [-.464,0,.464]) group([sin(a)*1.165,-.04,cos(a)*1.165],rot(0,a),()=>{
-          surface(10,1,true,(i,j)=>{
-            const r=j?(i%2?.103:.218):0, t=-tau*i/10;
-            vertex([sin(t)*r,cos(t)*r,j?.008:.085],unit([.32*sin(t),.32*cos(t),1]),gold);
-          });
-        });
-      });
-    }
-    function serenaHair() {
-      ball([0,.297,-.557],[1.224,1.008,.78],espresso,24,12);
-      for(let j=-2;j<=2;j++){
-        const x=j*.367;
-        curve([[x*.58,.97,-.672],[x*1.21,.652,-1.499],[x*1.17,-.053,-1.045],[x*1.26,-1.104,-.791]],[.179,.413,.321,.018],j%2?0x652217:0x581d17,11,9);
-      }
-      ball([0,.777,-.146],[1.236,.655,1.06],chestnut,22,12);
-      for(const s of [-1,1]){
-        for(let i=0;i<4;i++) {
-          const z=.442-.377*i;
-          lock([[.67*s,1.12,z],[1.36*s,.706,z],[1.05*s,-.183,z],[1.231*s,-.829,z]],[.229,.357,.283,.022],i%2?chestnut:0x652217);
-        }
-        lock([[s*.409,.836,.54],[s*1.479,.559,.774],[s*.748,-.416,.696],[s*1.063,-.914,.615]],[.272,.348,.153,.008],chestnut);
-        lock([[0,.782,.953],[s*.48,1.389,.891],[s*.795,.128,1.005],[s*1.375,.068,.644]],[.141,.249,.36,.013],copper);
-        lock([[s*.022,.784,.938],[s*.715,1.564,.832],[s*.821,.322,.948],[s*1.3,.276,.673]],[.126,.336,.226,.007],chestnut);
-      }
-      // Queue de cheval.
-      ball([.305,1.002,-.924],.497,wine);
-      for(let i=0;i<7;i++){
-        const angle=i*tau/7, x=.31*cos(angle), z=.273*sin(angle);
-        curve([[.317,1.032,-.86],[.684+x,2.273,-1.74+z],[.952+x,.578,-1.682+z],[1.443+x,-.623,-1.282+z],[.43,-.681,-.852]],[.143,.494,.428,.33,.001],i%3?chestnut:copper,19,10);
-      }
-      const band = t=>[1.239*sin(t),1.366*cos(t)-.052,-.007];
-      for(let i=-6;i<6;i++) {
-        const a=i*.224;
-        curve([band(a),band(a+.112),band(a+.224)],.17,scarlet,3);
-        const b=band(a+.1);
-        ball([b[0]+sin(a)*.103,b[1]+cos(a)*.126,b[2]+.086],.043,white,8,6);
-      }
-      group([.184,1.432,.499],rot(-.084),()=>{
+    function ribbon(pos,size,color,tilt=.1){
+      group(pos,rot(tilt),()=>{
         for(const s of [-1,1]) {
-          group([s*.417,.113,0],rot(s*.367),()=>{
-            ball(zero,[.542,.264,.181],scarlet,16);
-            for(const [x,y,z] of [[-.19,.06,.163],[.051,-.071,.175],[.218,.08,.146],[.33,-.069,.12]])
-              ball([s*x,y,z],.05,white,8,6);
+          group([s*.221*size,0,0],rot(s*.128),()=>{
+            box(zero,mul([.399,.324,.19],size),color,.072*size);
+            ball([.085*size*s,0,.001],mul([.131,.186,.121],size),color);
           });
         }
-        ball(zero,[.203,.184,.221],0xf5213d);
+        ball(zero,mul([.112,.144,.139],size),color);
       });
     }
-    function uniform(){
-      for(const side of [-1,1]) {
-        const x=side*.406;
-        group([x,-1.353,0],rot(side*.054),()=>{
-          box([0,-.583,-.001],[.739,1.162,.811],serena?0x343043:0x27232f,.11);
-          box([0,-1.128,.104],[.782,.454,1.062],serena?0xb61531:black,.125,2);
-          box([0,-1.315,.104],[.799,.12,1.087],serena?cream:0x16121a,.053);
-          box([0,-1.05,.597],[.461,.059,.054],serena?white:gold,.024);
-        });
-      }
-      box([0,-.761,0],[1.666,1.584,1.07],jacket,.162,2);
-      box([0,-1.348,.016],[1.727,.415,1.121],darker,.109);
-      if(serena){
-        box([0,-1.039,0],[1.801,.288,1.156],scarlet,.09);
-        box([0,-1.434,.426],[1.673,.864,.346],0xc8112e,.099);
-        box([0,-1.612,.595],[.881,.38,.058],gold,.028);
-        box([0,-1.59,.607],[.837,.343,.066],wine,.026);
-        ball([0,-1.556,.651],[.097,.083,.024],gold);
-        for(const s of [-1,1])group([.29*s,-1.087,-.62],rot(.192*s),()=>{
-          ball(zero,[.35,.206,.15],scarlet);
-          box([0,-.29,0],[.212,.638,.118],wine,.036);
-        });
-        ball([0,-1.108,-.762],.166,scarlet);
-      }else{
-        box([-.256,-.865,.535],[.038,1.371,.046],gold,.015);
-        box([0,-1.389,.061],[1.775,.087,1.068],gold,.039);
-      }
-      for(const s of [-1,1]) for(const y of [-.426,-.73,...(serena?[]:[-1.047])])
-        ball([.357*s,y,.556],[.091,.091,.052],gold);
-      for(const s of [-1,1]) {
-        cord([[0,-.271,.598],[.437*s,-.099,.58],[.628*s,.029,.414]],.093,scarlet);
-      }
-      group([.03,-.268,.634],rot(.29),()=>{
-        ball([-.076,-.155,.017],[.122,.224,.069],scarlet);
-        ball([.134,-.186,0],[.109,.201,.066],wine);
-        ball(zero,[.166,.133,.123],scarlet);
+    function skirt(y,top,bottom,height,color,folds=0){
+      const amount=folds?100:38;
+      surface(amount,5,true,(i,j)=>{
+        const t=tau*i/amount, v=j/5, fold=folds*v*v;
+        const radius=top+(bottom-top)*v+.032*sin(PI*v)+.033*cos(t*20)*fold;
+        const n=t+.417*sin(t*20)*fold;
+        vertex([sin(t)*radius,y-height*v,cos(t)*radius*.729],unit([sin(n),.13+.213*v,cos(n)*1.25]),color);
       });
     }
-    function burger(){
-      const layers=[
-        [.06,.202,.493,0xe68c28],[.192,.18,.55,0x793420],
-        [.276,.158,.552,0xbe1a28],[.405,.093,.554,0x6dad21]
-      ];
-      for(const [h,size,r,c] of layers)spin([0,h,0],[[0,-size/2],[r*.89,-size/2],[r,-size*.3],[r,size*.31],[r*.906,size/2],[0,size/2]],c,22);
-      group([0,.343,0],rot(0,.27),()=>box(zero,[.971,.065,.981],0xffb514,.032));
-      ball([0,.511,0],[.575,.28,.571],0xffa43d,22,10);
-      for(let i=0;i<17;i++) {
-        const a=i*2.39, r=sqrt((i+.5)/17);
-        ball([.532*cos(a)*r,.516+.282*sqrt(1-.855*r*r),.532*sin(a)*r],[.032,.014,.026],white,6,4);
-      }
-    }
-    function fries(){
-      for(let i=0;i<11;i++) {
-        const x=(i%5)*.167-.36, z=Math.floor(i/5)*.158-.15;
-        group([x,.693+.083*sin(3.43*i),z],rot(-x*.81,0,.1*sin(i)),()=>{
-          box(zero,[.141,.824,.135],i%2?0xffbe30:0xff9b0a,.029);
-        });
-      }
-      box([0,.34,0],[.978,.66,.587],scarlet,.106,2);
-      box([0,.591,0],[.995,.081,.604],gold,.033);
-      // Emblème de la toque.
-      for(const s of [-1,0,1])ball([.121*s,.345-.046*abs(s),.292],[.102,.102,.018],white,10,7);
-      box([0,.22,.295],[.284,.146,.032],white,.015);
-      box([0,.144,.295],[.284,.038,.032],gold,.013);
-    }
-    function arms(){
+    function serenaLook(){
       for(const s of [-1,1]){
-        const up=serena ? s===1 : s===-1;
-        const shoulder=[.975*s,-.31,0];
-        const end=up?[1.337*s,-.989,.827]:[1.327*s,-1.284,.059];
-        const tilt=along(sub(shoulder,end));
-        const length=Math.hypot(...sub(shoulder,end));
-        group(end,tilt,()=>{
-          box([0,length*.525,0],[.69,length+.404,.749],jacket,.184,2);
-          box([0,.083,0],[.711,.179,.78],serena?cream:black,.074);
-          box([0,.123,0],[.729,.065,.791],serena?scarlet:gold,.029);
+        const left=s<0;
+        const hip=[.437*s,-.975,0], knee=[left?-.553:.447,-1.969,left ? .317 : 0];
+        segment(hip,knee,.819,.852,skin,.068);
+        group(knee,rot(left?-.104:0,left ? .085 : 0,left ? .213 : 0),()=>{
+          box([0,-.415,0],[.807,1.02,.824],skin,.072);
+          box([0,-.796,.021],[.818,.576,.855],ivory,.046);
+          box([0,-.554,.021],[.845,.112,.874],0xdbd9df,.033);
+          box([0,-1.048,.052],[.831,.228,.916],ink,.032);
+          ball([0,-.964,.442],[.34,.087,.107],dark);
+          cord([[-.345,-.984,.478],[0,-1.039,.516],[.345,-.984,.478]],.026,ivory);
+          for(let j=0;j<14;j++){
+            const t=j/14*tau, scale=.417/max(abs(sin(t)),abs(cos(t)));
+            ball([scale*sin(t),-.548,.019+.99*scale*cos(t)],[.104,.052,.054],0xdad9db,8,5);
+          }
+          if(left)ribbon([-.181,-.629,.447],.315,ink,-.16);
         });
-        if(up){
-          group([1.303*s,-1.003,1.073],rot(0,.055*s,.022),()=>{
-            box(zero,[.669,.459,.751],skin,.154,2);
-            spin([0,.245,.033],[[0,-.05],[.522,-.05],[.727,.039],[.734,.079],[0,.081]],white,28);
-            group([0,.336,.045],axes,serena?fries:burger);
-          });
-        }else{
-          group(add(end,[.012*s,-.226,.042]),tilt,()=>box(zero,[.617,.519,.627],skin,.14,2));
-        }
       }
+      box([0,-.493,-.051],[1.359,1.283,.809],0x221f29,.169);
+      skirt(-.779,.848,1.112,.373,0x211c23,1);
+      skirt(-.714,.861,1.022,.186,ink);
+      skirt(.273,.65,.933,.985,0x141219);
+      box([0,.007,-.009],[1.298,1.422,.794],skin,.185);
+      box([0,.075,.015],[1.396,.563,.817],ink,.177);
+      surface(13,6,false,(i,j)=>{
+        const u=(i-6)/6,t=j/6,y=-.015-.699*t,z=.583+.166*t;
+        vertex([u*(.215+.086*t),y,z-.039*u*u],unit([u*.32,.23,1]),skin);
+      });
+      ball([0,-.405,.694],[.022,.073,.018],metal,8);
+      for(const s of [-1,1]){
+        curve([[.618*s,.512,.163],[.413*s,-.389,.485],[.556*s,-.807,.683],[.993*s,-.673,.303]],[.218,.366,.252,.078],dark);
+        for(let i=0;i<6;i++)ball([s*(.264+.004*i*i),.207-.149*i,.523+i*.024],[.094,.109,.066],ink,8,5);
+        const a=[.67*s,.452,-.033], b=[.973*s,-.259,.084], c=[1.49*s,.599,.239];
+        segment(a,b,.352,.382,skin,.113);
+        segment(b,c,.284,.307,skin,.064);
+        ball(b,.167,skin,10,7);
+        group(c,rot(-.36*s,.15*s,.22),()=>{
+          box([s*.23,-.047,.015],[.443,.249,.356],skin,.096);
+          box([s*.311,-.22,.094],[.244,.236,.319],skin,.052);
+          box([s*.044,.052,.095],[.194,.118,.145],skin,.057);
+          for(let j=-1;j<=1;j++)ball([.446*s,-.224,.109+j*.088],[.055,.019,.036],ivory,8,4);
+        });
+        cord([[0,.511,.405],[.632*s,.587,.428],[.751*s,.719,.086]],.017,ink);
+      }
+      ribbon([0,.314,.498],1.272,ink,-.023);
+      ribbon([0,-.837,.736],.317,dark,-.113);
+      spin([0,.856,0],[[.212,-.221],[.211,.626]],skin);
+      spin([0,.745,0],[[.227,-.03],[.227,.03]],ink);
+      group([0,1.939,0],rot(.068,.074),()=>{
+        box([0,.015,-.029],[1.398,1.216,1.245],skin,.276,2);
+        // Longues mèches, raie au milieu, oreilles blanches et nœud rose.
+        ball([0,.229,-.213],[1.019,.892,.886],mocha,22,12);
+        for(let i=-5;i<=5;i++){
+          const x=i*.179,z=-.982+.452*x*x;
+          curve([[x*.453,.95,-.253],[x*1.14,.431,z-.167],[x,-1.721,z],[x*1.435,-2.548+.143*abs(x),-.485]],[.173,.384,.26,.011],i%2?chocolate:mocha,13,9);
+        }
+        for(const s of [-1,1]){
+          for(let j=0;j<5;j++){
+            const z=.534-.227*j,x=(.867+.066*j)*s;
+            lock([[0,.896,.116],[x*.944,1.414,z],[x*1.257,.082,z+.079],[x*.782,-1.425,z],[x*1.046,-2.727+j*.159,z-.224]],[.082,.175,.273,.13,.009],j%2?chocolate:mocha,j%2?0x684940:0x503931);
+          }
+          lock([[.006,.937,.198],[s*.764,1.234,.958],[s*1.027,-.385,.811],[.394*s,-1.886,.711]],[.077,.287,.127,.013],chocolate,0x664a39);
+          lock([[-.013,.825,.299],[.284*s,1.144,.731],[s*.451,.442,.752],[s*.623,.01,.752]],[.116,.287,.178,.034],mocha,0x503932);
+          for(let i=0;i<3;i++) {
+            const y=.042-i*.243;
+            curve([[s*.784,y,.658],[s*1.038,y+.052-i*.046,.693],[s*1.285,y+.035-i*.071,.685]],[.039,.036,.012],ink,6,6);
+          }
+          group([s*.843,.753,.222],rot(-s*.811),()=>{
+            spin(zero,[[0,-.264],[.371,-.204],[.349,-.111],[.144,.272],[.061,.326],[0,.34]],ivory);
+          });
+        }
+        ribbon([.645,.854,.54],1.06,0xe68eb1,-.552);
+        // Dessin imprimé sur l'accessoire, échantillonné dans le portrait officiel.
+        box([0,-.086,.837],[1.362,.993,.023],0xcac6c5,.009);
+        if(portrait)surface(68,49,false,(i,j)=>{
+          const u=i/67,t=j/49;
+          const x=Math.round(281+14*t+(127-14*t)*u);
+          const y=Math.round(157+88*t-9*u);
+          const q=(x+720*y)*4;
+          vertex([(u-.5)*1.349,.406-.981*t,.852+.026*sin(PI*u)],axes[2],
+            (portrait[q]<<16)+(portrait[q+1]<<8)+portrait[q+2]);
+        });
+      });
     }
-    uniform();arms();
-    group([0,.824,.035],rot(serena?-.068:.083,serena?-.062:.062),()=>{
-      face();
-      if(serena)serenaHair();else sevenHair();
-    });
+    function sevenLook(){
+      const denim=0x273342, stitch=0x726556;
+      for(const s of [-1,1]){
+        group([s*.449,-.942,.01],rot(.019*s,.074*s),()=>{
+          box([0,-.983,0],[.883,2.095,1.013],denim,.043);
+          box([0,-1.888,.049],[.899,.354,1.089],0x12141c,.042);
+          for(const j of [-1,1]){
+            cord([[.365*j,-.015,.514],[.314*j,-.153,.519],[.032*j,-.249,.52]],.012,stitch);
+            cord([[.34*j,-.138,-.516],[.29*j,-.489,-.517],[0,-.495,-.521]],.012,stitch);
+            cord([[.413*j,-.021,.514],[.419*j,-1.895,.512]],.009,stitch);
+          }
+          for(const [y,color] of [[-.392,0x323d48],[-.512,0x1d2634],[-1.408,0x242a34],[-1.547,0x1b2532],[-1.716,denim],[-1.834,0x202431]]){
+            curve([[-.42,y,.502],[.023,y+.178,.511],[.423,y-.067,.505]],[.016,.093,.017],color,9,6);
+          }
+        });
+        group([1.345*s,.055,0],rot(.038*s),()=>{
+          box(zero,[.826,2.199,1.047],0x14131b,.066);
+          box([0,-.888,0],[.844,.259,1.052],ink,.044);
+          if(s===-1){
+            for(let i=0;i<7;i++) group([0,-1.055+i*.12,.008],rot(.035*sin(i*1.8)),()=>{
+              box(zero,[.854,.123,1.085],i%3?0xc2bdbb:0xa8a5a6,.036);
+            });
+          }else box([0,-1.028,.002],[.842,.067,1.06],ivory,.02);
+        });
+      }
+      box([0,.064,0],[1.824,2.197,1.065],ink,.053);
+      box([0,.052,.514],[.816,2.107,.11],0xdedce0,.021);
+      box([0,-.878,.535],[.844,.073,.094],metal,.022);
+      for (const s of [-1,1]){
+        segment([.502*s,1.073,.601],[.046*s,.495,.603],.109,.071,ink,.027);
+        for(let i=0;i<6;i++)ball([.438*s,.795-i*.302,.559],[.036,.043,.018],s===1?ivory:0x56545d,8,5);
+        cord([[s*.645,1.527,.468],[.68*s,1.007,.741],[.069*s,.677,.694],[0,.167,.767]],.014,metal);
+        curve([[0,-1.007,.644],[.614*s,-1.373,.568],[1.037*s,-.967,.414]],[.008,.016,.006],metal,13,6);
+      }
+      box([0,.015,.621],[.132,1.701,.071],dark,.027);
+      ribbon([0,1.033,.661],.551,dark,-.072);
+      curve([[0,.167,.767],[.152,.007,.823],[-.128,-.879,.603],[.191,-1.393,.601]],[.013,.015,.009,.005],metal,18);
+      group([0,1.86,.008],rot(-.02,-.036),()=>{
+        box([0,-.112,0],[1.449,1.253,1.305],0x13131a,.215,2);
+        ball([0,.252,-.213],[1.076,.974,.931],0x191920,20,12);
+        for(const s of [-1,1]){
+          for(let i=0;i<11;i++){
+            const t=i*.273,x=sin(t),z=cos(t);
+            const sx=s*x;
+            lock([[sx*.542,.74,z*.389],[sx*1.167,.664,z*1.192-.234],[sx*1.011,.021,z-.241],[sx*1.263,-.374+.091*(i%3),z*1.114-.188]],[.122,.327,.164,.009],i%2?dark:ink,0x36333d);
+          }
+          for(let j=0;j<4;j++) {
+            const x=.119+j*.238;
+            lock([[.006,.711,-.948],[s*x,1.099,-1.301],[s*x*1.237,.055,-1.078],[s*x*1.21,-.429,-1.001+.327*x]],[.053,.283,.181,.006],j%2?dark:ink,0x353544);
+          }
+          for(let j=0;j<4;j++) {
+            const y=.967-.21*j;
+            lock([[s*.008,y,.588],[.601*s,y+.647,.526],[.955*s,y-.675,.579],[s*(1.308-.081*j),y-.113,.55]],[.036,.307,.183,.002],j%2?0x1b1b22:0x24242c,j%2?0x3f3d48:0x454451);
+          }
+          lock([[s*.87,.467,.085],[s*1.011,-.081,.468],[s*.794,-.465,.551],[s*.881,-.794,.477]],[.189,.217,.151,.009],dark,0x45434f);
+          const center=s*.319;
+          ball([center,-.264,.681],[.273,.229,.047],0x2d2b37,16);
+          for(let i=0;i<8;i++){
+            const p=t=>[center+.28*sin(t),-.264+.22*cos(t),.714];
+            curve([p(i*PI/4),p((i+.5)*PI/4),p((i+1)*PI/4)],.023,0x111016,3,5);
+          }
+          curve([[center-.119,-.263,.732],[center-.019,-.146,.736],[center+.04,-.126,.733]],[.004,.016,.003],0x898492,6,4);
+        }
+        for(let j=0;j<6;j++){
+          const x=(j-2.5)*.242, shade=j===2||j===4?0x8e8d92:0x4c4a59;
+          lock([[.151,.856,.613],[x+.328,1.034,.946],[x+.025,.101,.916],[x-.192,-.168+.148*sin(j),.823]],[.097,.232,.149,.006],j%2?0x1c1b21:0x2e2e36,shade);
+        }
+        lock([[.133,.843,.704],[.246,.561,1.182],[-.213,.169,1.136],[-.697,.057,.873]],[.113,.189,.12,.002],0x26252e,0xb6b8bf);
+        lock([[0,.799,.346],[.114,1.239,.249],[-.167,1.405,.243],[-.587,1.294,.129]],[.119,.097,.083,.003],ink,0x44424c);
+      });
+    }
+    if(serena)serenaLook();else sevenLook();
     return {v:Float32Array.from(vertices),f:Uint32Array.from(triangles)};
   }
   // Projection, éclairage, puis test de profondeur par pixel.
@@ -856,12 +884,12 @@ lightbox.addEventListener('keydown', event => {
       zbuf.fill(-1e7);
       const data=frame.data;
       data.fill(0);
-      const cy=cos(theta),sy=sin(theta),sx=.137,cx=sqrt(1-sx*sx);
-      const k=min(w/5.38,h/(serena?6.17:6.72));
+      const cy=cos(theta),sy=sin(theta),sx=.106,cx=sqrt(1-sx*sx);
+      const k=min(w/5.38,h/(serena?6.99:6.82));
       for(let j=0,i=0;j<v.length;j+=9,i+=6){
         const x=cy*v[j]+sy*v[j+2],z=cy*v[j+2]-sy*v[j],y=v[j+1];
         p[i]=w*.5+x*k;
-        p[i+1]=h*.5-(cx*y-sx*z+(serena?-.026:-.355))*k;
+        p[i+1]=h*.5-(cx*y-sx*z+(serena?.096:-.116))*k;
         p[i+2]=(sx*y+cx*z)*k;
         const u=cy*v[j+3]+sy*v[j+5],q=cy*v[j+5]-sy*v[j+3],b=cx*v[j+4]-sx*q,d=sx*v[j+4]+cx*q;
         const key=max(0,-.466*u+.659*b+.59*d);
@@ -921,8 +949,24 @@ lightbox.addEventListener('keydown', event => {
   const still=()=>motion.matches||document.documentElement.classList.contains('still');
   surfaces.forEach(canvas=>{
     const serena=canvas.dataset.chef==='serena';
-    const home=serena ? .286 : -.286;
+    const home=serena ? -.225 : .315;
     let angle=home, goal=home, render, inView=false, pointer=null, frame, delay, idle;
+    let portrait;
+    if(serena && typeof Image!=='undefined'){
+      const source=new Image();
+      source.onload=()=>{
+        if(source.naturalWidth!==720||source.naturalHeight!==720)return;
+        try{
+          const sheet=document.createElement('canvas');
+          sheet.width=720;sheet.height=720;
+          const texture=sheet.getContext('2d');
+          texture.drawImage(source,0,0);
+          portrait=texture.getImageData(0,0,720,720).data;
+          if(render){render=null;refresh();}
+        }catch{/* Le modèle reste accessible si l’image est hébergée ailleurs. */}
+      };
+      source.src='assets/serena.png';
+    }
     const card=canvas.closest('.chef-card');
     canvas.tabIndex=0;
     canvas.style.touchAction='pan-y pinch-zoom';
@@ -941,7 +985,7 @@ lightbox.addEventListener('keydown', event => {
     new MutationObserver(idleMotion).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     document.addEventListener('visibilitychange',idleMotion);
     function paint(fast=false){
-      if(!render) render=renderer(canvas,sculpt(serena),serena);
+      if(!render) render=renderer(canvas,sculpt(serena,portrait),serena);
       render(angle,fast);
     }
     function refresh(){
