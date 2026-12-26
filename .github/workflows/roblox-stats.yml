@@ -1,9 +1,11 @@
 name: Statistiques de Cook Together!
 on:
   workflow_dispatch:
-  # Décommenter ces deux lignes à l’ouverture du jeu.
-  # schedule:
-  #   - cron: '4,14,24,34,44,54 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/roblox-stats.yml']
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
 
 concurrency:
   group: roblox-stats
@@ -13,7 +15,7 @@ jobs:
   stats:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     permissions:
       contents: write
     steps:
@@ -21,77 +23,74 @@ jobs:
         with:
           sparse-checkout: index.html
           sparse-checkout-cone-mode: false
-      - name: Lire les compteurs publics de Roblox
+      - name: Vérifier l’ouverture et lire les compteurs Roblox
         shell: bash
         run: |
-          cp index.html "$RUNNER_TEMP/index.html"
           cd "$RUNNER_TEMP"
           python3 - <<'PY'
           import json
-          import re
+          import time
           from datetime import datetime, timezone
-          from html.parser import HTMLParser
           from pathlib import Path
-          from urllib.request import urlopen
+          from urllib.request import Request, urlopen
 
-
-          class Config(HTMLParser):
-              place = ""
-
-              def handle_starttag(self, tag, attrs):
-                  values = dict(attrs)
-                  if tag == "meta" and values.get("name") == "roblox-place-id":
-                      self.place = (values.get("content") or "").strip()
+          PLACE = 76222594112699
+          UNIVERSE = 10793725940
+          GAMES = "https://games.roblox.com/v1/games"
+          QUERY = f"?universeIds={UNIVERSE}"
 
 
           def get(url):
-              with urlopen(url, timeout=12) as response:
-                  return json.load(response)
+              for attempt in range(3):
+                  try:
+                      request = Request(url, headers={"Accept": "application/json", "User-Agent": "CookTogetherSite/1.0"})
+                      with urlopen(request, timeout=10) as response:
+                          return json.load(response)
+                  except (OSError, ValueError):
+                      if attempt == 2:
+                          raise
+                      time.sleep(2**attempt)
+
+
+          def read_game(suffix=""):
+              try:
+                  games = get(GAMES + suffix + QUERY)["data"]
+                  return next((g for g in games if g.get("id") == UNIVERSE), {})
+              except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                  return {}
 
 
           def count(value):
-              if type(value) is not int or value < 0:
-                  raise ValueError("Indicateur Roblox invalide")
-              return value
+              return value if type(value) is int and value >= 0 else None
 
 
-          def collect(place):
-              if not re.fullmatch(r"[1-9][0-9]{0,18}", place):
-                  raise ValueError("Place ID invalide")
-              universe = get(f"https://apis.roblox.com/universes/v1/places/{place}/universe")["universeId"]
-              if type(universe) is not int or universe < 1:
-                  raise ValueError("Expérience Roblox introuvable")
-              api = "https://games.roblox.com/v1/games"
-              query = f"?universeIds={universe}"
-              game = next(g for g in get(api + query)["data"] if g["id"] == universe)
-              if str(game["rootPlaceId"]) != place:
-                  raise ValueError("Utiliser le Place ID du lobby de départ")
-              try:
-                  votes = get(api + "/votes" + query)["data"]
-                  likes = count(next(v["upVotes"] for v in votes if v["id"] == universe))
-              except (OSError, ValueError, KeyError, TypeError, StopIteration):
-                  likes = None
-              return dict(placeId=place, universeId=str(universe), playing=count(game["playing"]),
-                          visits=count(game["visits"]), favorites=count(game["favoritedCount"]),
-                          likes=likes, updatedAt=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+          def collect():
+              info = get(f"https://develop.roblox.com/v1/universes/{UNIVERSE}")
+              if info.get("id") != UNIVERSE or info.get("rootPlaceId") != PLACE:
+                  raise ValueError("Identifiants de l'expérience inattendus")
+              audiences = {str(a).lower() for a in info.get("audiences") or []}
+              allowed = bool(audiences & {"4", "public"}) if audiences else str(info.get("privacyType")).lower() == "public"
+              public = allowed and info.get("isArchived") is False and info.get("isActive") is True
+              stats = dict(placeId=str(PLACE), universeId=str(UNIVERSE), public=public,
+                           playing=None, visits=None, favorites=None, likes=None)
+              if public:
+                  game = read_game()
+                  if game.get("rootPlaceId") == PLACE:
+                      stats.update(playing=count(game.get("playing")), visits=count(game.get("visits")),
+                                   favorites=count(game.get("favoritedCount")), likes=count(read_game("/votes").get("upVotes")))
+              stats["updatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+              return stats
 
 
           if __name__ == "__main__":
-              config = Config()
-              config.feed(Path("index.html").read_text(encoding="utf-8"))
-              if config.place:
-                  data = collect(config.place)
-                  temp = Path("stats.json.tmp")
-                  temp.write_text(json.dumps(data) + "\n", encoding="utf-8")
-                  temp.replace("stats.json")
-              else:
-                  print("Place ID absent. Aucune mise à jour.")
+              data = collect()
+              Path("stats.json").write_text(json.dumps(data) + "\n", encoding="utf-8")
+              print("Accès public" if data["public"] else "En attente de l'ouverture publique")
           PY
-      - name: Actualiser uniquement stats.json sur la branche roblox-stats
+      - name: Publier les compteurs sur la branche roblox-stats
         shell: bash
         run: |
           set -eu
-          test -s "$RUNNER_TEMP/stats.json" || exit 0
           export GIT_INDEX_FILE="$RUNNER_TEMP/roblox-index"
           branch=refs/heads/roblox-stats
           parent=()
@@ -100,6 +99,12 @@ jobs:
             git fetch --depth=1 origin "$branch"
             git read-tree FETCH_HEAD
             parent=(-p FETCH_HEAD)
+            # Une expérience fermée ne nécessite pas de commits identiques à chaque vérification.
+            if git show FETCH_HEAD:stats.json > "$RUNNER_TEMP/previous.json" && grep -q '"public": false' "$RUNNER_TEMP/stats.json"; then
+              if diff -q <(cut -d, -f1-7 "$RUNNER_TEMP/previous.json") <(cut -d, -f1-7 "$RUNNER_TEMP/stats.json"); then
+                exit 0
+              fi
+            fi
           else
             git read-tree --empty
           fi
