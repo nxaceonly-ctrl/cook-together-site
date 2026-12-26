@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="roblox-place-id" content="">
   <meta name="theme-color" content="#09090b">
   <meta name="description" content="Sur Roblox, ouvre ton fast-food en solo ou jusqu’à quatre. Sers un maximum de clients en 10 minutes et cherche les dumplings cachés sur les maps.">
   <meta property="og:title" content="Cook Together! — Le jeu de cuisine sur Roblox">
@@ -14,14 +15,14 @@
   <link rel="icon" href="assets/signe.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/chefs-hiver.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=hiver1">
-  <script src="main.js?v=hiver1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=service3">
+  <script src="main.js?v=service3" defer></script>
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="tiktok" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.4 2c.3 3.2 2.1 5.2 5.4 5.4v3.8A9.1 9.1 0 0 1 16.4 9.5V16a7 7 0 1 1-7-7h1v4a3.1 3.1 0 1 0 2.1 3V2Z"/></symbol>
-    <symbol id="roblox" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.05.2 23.8 5.05 18.95 23.8 .2 18.95ZM10.2 8.95 8.95 13.8l4.85 1.25 1.25-4.85Z"/></symbol>
+    <symbol id="roblox-icon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M5.05.2 23.8 5.05 18.95 23.8 .2 18.95ZM10.2 8.95 8.95 13.8l4.85 1.25 1.25-4.85Z"/></symbol>
     <symbol id="gamepad" viewBox="0 0 24 24"><path d="M8.2 5.1A5.2 5.2 0 0 0 2.9 9L1.4 16.3a2.8 2.8 0 0 0 4.8 2.4l2.2-2.5a1 1 0 0 1 .8-.4h5.6q.5 0 .8.4l2.2 2.5a2.8 2.8 0 0 0 4.8-2.4L21.1 9a5.2 5.2 0 0 0-5.3-3.9Z"/><path d="M7.4 8.8v4m-2-2h4M15 12h.05m2.8-2.7h.05" stroke-width="2.35"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.9c0-1.9 1.7-2.6 3.2-1.8l12 7c1.6.9 1.6 2.8 0 3.8l-12 7c-1.5.8-3.2.1-3.2-1.8Z"/></symbol>
     <symbol id="right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
@@ -33,6 +34,14 @@
     <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z"/></symbol>
     <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-3 8-6 8s-6-3-6-8ZM6 5H2v2a6 6 0 0 0 5 6m11-8h4v2a6 6 0 0 1-5 6M12 16v5m-4 0h8"/></symbol>
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="controls" viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 18h10m4 0h4M3 12h1m4 0h13M13 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM8 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM17 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20v-6m5 6V7m5 13v-9m5 9V3"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><path d="M7.5 9H4V5m0 4c3-4 9-5 13-3m-1 9h4v4m0-4c-3 4-9 5-13 3M2 12c0 1.5.8 2.8 2 4m18-4c0-1.6-.8-3-2-4m-5 4a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M8 10V7a4 4 0 0 1 8 0v3M5 10h14v11H5zM12 14v3"/></symbol>
     <symbol id="bell" viewBox="0 0 24 24"><path d="M2 17a10 10 0 0 1 20 0Zm10-10V3m-2 0h4M1 21h22"/></symbol>
   </svg>
 
@@ -43,11 +52,14 @@
     <nav id="navigation" aria-label="Navigation principale">
       <a href="#accueil" aria-current="location">Accueil</a>
       <a href="#jeu">Le jeu</a>
-      <a href="#progression">Progression</a>
       <a href="#maps">Les maps</a>
+      <a href="#actus">Actus</a>
+      <a href="#equipe">Équipe</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="top-actions">
+      <button id="bag" aria-label="Chasse aux dumplings" aria-haspopup="dialog"><img src="assets/dumpling.webp" width="30" height="30" alt=""><span id="bag-count">0/7</span></button>
+      <button id="prefs-open" title="Ambiance et sons" aria-label="Ambiance et sons" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#controls"/></svg></button>
       <a class="social" href="https://www.tiktok.com/@playcooktogether/" target="_blank" rel="noopener noreferrer" aria-label="Cook Together! sur TikTok (nouvel onglet)"><svg class="icon" aria-hidden="true"><use href="#tiktok"/></svg>TikTok</a>
       <button class="menu" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="navigation"><i></i><i></i></button>
     </div>
@@ -55,16 +67,25 @@
 
   <main id="contenu">
     <section id="accueil" class="opening" aria-labelledby="titre">
+      <div class="kitchen-air" aria-hidden="true">
+        <svg viewBox="0 0 78 78"><path fill="#fcb845" d="M5 31 56 6Q71 10 74 28v29L5 70Z"/><path fill="#ffe584" d="m5 31 51-25q15 4 18 22Z"/><path fill="#cf7f16" d="M16 44a7 7 0 1 0 14 0 7 7 0 0 0-14 0M51 53a5 5 0 1 0 10 0 5 5 0 0 0-10 0M43 32a6 6 0 1 0 12 0 6 6 0 0 0-12 0"/></svg>
+        <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="36" fill="#ff4538"/><circle cx="40" cy="40" r="29" fill="none" stroke="#ffaaa1" stroke-width="4"/><path d="M40 11v58M12 32l56 16" stroke="#ffb360" stroke-width="5"/><path d="m20 39 5 3m-3 6 7 3m21-25 6-4m-3 12 6-4" stroke="#ffd28d" stroke-width="4" stroke-linecap="round"/></svg>
+        <svg viewBox="0 0 72 72"><path fill="#63b761" d="M8 64C-3 20 24 3 64 6q6 64-56 58"/><path fill="#99df68" d="M8 64C-3 20 24 3 64 6Q27 34 8 64"/></svg>
+      </div>
       <div class="hero-grid wrap">
         <div class="intro">
           <div class="platform">
-            <svg class="icon" aria-hidden="true"><use href="#roblox"/></svg>Un jeu Roblox
+            <svg class="icon" aria-hidden="true"><use href="#roblox-icon"/></svg>Un jeu Roblox
           </div>
           <h1 id="titre"><span class="cook">Cook<svg class="rays" viewBox="0 0 74 62" fill="currentColor" aria-hidden="true"><path d="M8 36 7 9Q7 4 12 4l5 1q5 1 3 6l-7 26q-1 4-5-1ZM24 40 41 9q3-5 7-1l6 5q3 3-1 6L28 43q-7 5-4-3ZM36 51 65 38q5-2 6 3l1 7q.5 4-5 4l-29 4q-7 0-2-5Z"/></svg></span> <em>Together!</em></h1>
           <p>Tu as 10 minutes pour servir un max de clients au fast&#8209;food, en solo ou avec tes potes&nbsp;!</p>
           <div class="hero-actions">
-            <a class="btn primary" href="#jeu"><svg class="icon" aria-hidden="true"><use href="#gamepad"/></svg>Découvrir le jeu</a>
+            <a class="btn primary play-now" href="#roblox"><svg class="icon" aria-hidden="true"><use href="#gamepad"/></svg>Jouer <small>Bientôt</small></a>
             <button type="button" class="btn secondary" id="teaser-open" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Voir le teaser</button>
+          </div>
+          <div class="quick-links">
+            <button type="button" data-tour="cuisine" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#orbit"/></svg>Visite à 360°</button>
+            <button type="button" data-roblox aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>Stats Roblox</button>
           </div>
         </div>
 
@@ -96,7 +117,7 @@
           <li><img src="assets/toque.webp" alt="" width="78" height="78"><div><strong>1 à 4 joueurs</strong><span>Solo ou coop</span></div></li>
           <li><img src="assets/burger.webp" alt="" width="78" height="78"><div><strong>10 minutes</strong><span>Au fast-food</span></div></li>
           <li><img src="assets/carte.webp" alt="" width="78" height="78"><div><strong>6 maps</strong><span>Au programme</span></div></li>
-          <li><img src="assets/dumpling.webp" alt="" width="78" height="78"><div><strong>Dumplings</strong><span>À collectionner</span></div></li>
+          <li><button type="button" class="find find-1" data-find="1" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button><img class="caught-mark" src="assets/dumpling.webp" alt="" width="78" height="78" hidden><div><strong>Dumplings</strong><span>À collectionner</span></div></li>
         </ul>
       </div>
     </section>
@@ -107,7 +128,9 @@
       </div>
       <div class="service">
         <div class="station-image" aria-live="polite">
+          <button type="button" class="find find-2" data-find="2" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button>
           <img id="photo-poste" width="1600" height="900" src="assets/cuisine.webp" alt="La cuisine du fast-food et ses postes de découpe, de cuisson et de dressage." loading="lazy">
+          <button class="visit" type="button" data-tour="cuisine" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#orbit"/></svg>Visiter à 360°</button>
           <button type="button" class="circle enlarge" aria-label="Agrandir la vue du restaurant" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></button>
         </div>
         <div class="stations" role="group" aria-label="Découvre les tâches du restaurant">
@@ -147,6 +170,7 @@
         </ul>
       </div>
       <figure class="lobby">
+        <button type="button" class="find find-3" data-find="3" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button>
         <img src="assets/place-hiver.webp" width="1672" height="941" alt="Un petit burger et un dumpling encadrent la place enneigée du lobby." loading="lazy">
         <figcaption>Le lobby en hiver <small>Illustration</small></figcaption>
         <button type="button" class="circle enlarge" aria-label="Agrandir l’illustration du lobby" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg></button>
@@ -159,14 +183,66 @@
         <h2 id="titre-maps">Six restos, <em>six spécialités.</em></h2>
       </div>
       <div class="restaurants">
-        <article><img src="assets/fastfood.webp" alt="" loading="lazy" width="623" height="414"><div><span class="time">10 min</span><h3>Fast-food</h3><p>Burgers et frites</p></div></article>
+        <article><img src="assets/fastfood.webp" alt="" loading="lazy" width="623" height="414"><div><span class="time">10 min</span><h3>Fast-food</h3><p>Burgers et frites</p><button class="map-tour" type="button" data-tour="salle" aria-label="Visiter la salle à 360°"><svg class="icon" aria-hidden="true"><use href="#orbit"/></svg>360°</button></div></article>
         <article><img src="assets/poissonnerie.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Poissonnerie</h3><p>Poissons et crustacés</p></div></article>
         <article><img src="assets/japonais.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Japonais</h3><p>Sushis et nems</p></div></article>
-        <article><img src="assets/pizzeria.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Pizzeria</h3><p>Pizzas au feu de bois</p></div></article>
+        <article><button type="button" class="find find-4" data-find="4" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button><img src="assets/pizzeria.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Pizzeria</h3><p>Pizzas au feu de bois</p></div></article>
         <article><img src="assets/cremerie.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Crèmerie</h3><p>Glaces et sorbets</p></div></article>
         <article><img src="assets/coree.webp" alt="" loading="lazy" width="623" height="414"><div><span class="planned">En projet</span><h3>Corée</h3><p>Ramens</p></div></article>
       </div>
       <p class="note">Aperçu illustré des maps de Cook Together! On commence par le fast-food. Les cinq autres restos sont au programme.</p>
+    </section>
+
+    <section id="actus" class="section wrap" aria-labelledby="titre-actus">
+      <div class="section-heading">
+        <p class="eyebrow">Actualités</p>
+        <h2 id="titre-actus">Le journal <em>du resto.</em></h2>
+      </div>
+      <div class="stories">
+        <article class="story">
+          <div class="story-image"><img src="assets/cuisine-en-folie.webp" loading="lazy" alt=""><button type="button" class="find find-5" data-find="5" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button></div>
+          <div><p class="story-tag">Événement <time datetime="2026-12-27">27 déc. 2026</time></p>
+          <h3>Sept intrus sur le site</h3><p>Sept dumplings se sont échappés de la cuisine. Retrouve-les sur cette page pour débloquer une surprise pour ton téléphone.</p>
+          <button type="button" class="text-btn" data-hunt>Voir ma collection</button></div>
+        </article>
+        <article class="story">
+          <div class="story-image"><img src="assets/salle.webp" loading="lazy" alt=""></div>
+          <div><p class="story-tag">Visite <time datetime="2026-12-27">27 déc. 2026</time></p>
+          <h3>De l’autre côté du comptoir</h3><p>Entre dans notre fast-food et fais le tour de la cuisine et de la salle à 360°.</p>
+          <button type="button" class="text-btn" data-tour="salle">Entrer dans le resto</button></div>
+        </article>
+        <article class="story">
+          <div class="story-image"><img src="assets/place-hiver.webp" loading="lazy" alt=""></div>
+          <div><p class="story-tag">En jeu <time datetime="2026-12-26">26 déc. 2026</time></p>
+          <h3>La place passe en hiver</h3><p>Entre le sapin et les cadeaux, repère les portails du lobby. Une fois au fast-food, le chrono tourne pendant dix minutes.</p>
+          <button type="button" class="text-btn" data-lobby>Voir le lobby</button></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="equipe" class="section wrap staff" aria-labelledby="titre-equipe">
+      <div class="section-heading">
+        <p class="eyebrow">L’équipe</p>
+        <h2 id="titre-equipe">Derrière <em>les fourneaux.</em></h2>
+        <p class="note">Serena et Seven ont créé Cook Together! Fais tourner leurs figurines de chefs en 3D.</p>
+      </div>
+      <div class="team">
+        <article class="chef-card">
+          <div class="sculpture"><canvas data-chef="serena" tabindex="0" role="img" aria-label="Figurine de Serena en tenue de chef. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
+            <button type="button" class="circle previous" data-turn="-1" aria-label="Tourner Serena à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+            <button type="button" class="circle next" data-turn="1" aria-label="Tourner Serena à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+          </div>
+          <div class="signature"><h3>Serena</h3><span>Cofondatrice</span></div>
+        </article>
+        <article class="chef-card">
+          <div class="sculpture"><canvas data-chef="seven" tabindex="0" role="img" aria-label="Figurine de Seven en tenue de chef. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
+            <button type="button" class="circle previous" data-turn="-1" aria-label="Tourner Seven à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+            <button type="button" class="circle next" data-turn="1" aria-label="Tourner Seven à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+          </div>
+          <div class="signature"><h3>Seven</h3><span>Cofondateur</span></div>
+        </article>
+        <button type="button" class="find find-6" data-find="6" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button>
+      </div>
     </section>
 
     <section id="faq" class="section wrap faq" aria-labelledby="titre-faq">
@@ -178,6 +254,7 @@
         <details><summary>Comment lancer une partie&nbsp;?</summary><p>Dans le lobby de Cook Together!, rejoins le portail du fast-food et choisis la taille de ton équipe. Tu as ensuite 10 minutes pour servir le plus de clients possible.</p></details>
         <details><summary>On peut jouer à combien&nbsp;?</summary><p>Tu peux gérer le restaurant seul ou faire équipe à deux, trois ou quatre. En coop, chacun peut s’occuper d’une tâche, des livraisons au service.</p></details>
         <details><summary>C’est quoi les dumplings&nbsp;?</summary><p>Ce sont de petits raviolis cachés sur les maps. Ouvre l’œil pendant tes parties pour tous les retrouver&nbsp;!</p></details>
+        <details><summary>Comment trouver les sept dumplings du site&nbsp;?</summary><p>Cherche les petits raviolis qui dépassent des images. Touche-les pour les ajouter à ta collection, puis ouvre le compteur en haut de la page pour obtenir un indice. Ta collection reste dans ce navigateur.</p></details>
         <details><summary>Qui est derrière le jeu&nbsp;?</summary><p>Serena et Seven ont fondé Cook Together! On partage les coulisses du projet et les nouveautés sur <a target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@playcooktogether/">@playcooktogether</a>.</p></details>
       </div>
     </section>
@@ -187,10 +264,71 @@
       <a class="logo" href="#accueil" aria-label="Cook Together! — Retour à l’accueil">
         <img src="assets/signe.svg" alt="" width="44" height="44"><span>Cook Together<b>!</b></span>
       </a>
+      <button type="button" class="find find-7" data-find="7" aria-label="Attraper le dumpling caché"><img src="assets/dumpling.webp" width="70" height="70" alt=""></button>
       <p>Un jeu de <strong>Serena &amp; Seven</strong></p>
       <a class="footer-social" href="https://www.tiktok.com/@playcooktogether/" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#tiktok"/></svg>@playcooktogether</a>
     </div>
   </footer>
+
+  <img id="buddy" src="assets/dumpling.webp" alt="" width="35" height="35" aria-hidden="true">
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="roblox" class="popup" aria-labelledby="roblox-title">
+    <button type="button" class="circle dismiss" aria-label="Fermer les statistiques" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+    <p class="eyebrow">Roblox</p><h2 id="roblox-title">Bientôt en jeu</h2>
+    <p id="availability">Le fast-food se prépare à ouvrir ses portes. Le bouton Jouer et les statistiques seront disponibles à la sortie du jeu.</p>
+    <dl id="numbers">
+      <div><dt>En ligne</dt><dd data-stat="playing">—</dd></div><div><dt>Visites</dt><dd data-stat="visits">—</dd></div>
+      <div><dt>Favoris</dt><dd data-stat="favorites">—</dd></div><div><dt>J’aime</dt><dd data-stat="likes">—</dd></div>
+    </dl>
+    <p id="freshness" role="status" hidden></p>
+    <a class="btn primary" id="launch-info" href="https://www.tiktok.com/@playcooktogether/" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#tiktok"/></svg>Suivre les annonces</a>
+  </dialog>
+  <dialog id="options" class="popup" aria-labelledby="options-title">
+    <button type="button" class="circle dismiss" aria-label="Fermer les réglages" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+    <p class="eyebrow">Réglages</p><h2 id="options-title">Ambiance et sons</h2>
+    <label class="select-theme">Thème du site<select id="season"><option value="auto">Automatique</option><option value="classic">Classique</option><option value="hiver">Noël</option><option value="halloween">Halloween</option><option value="ete">Été</option></select></label>
+    <label class="switch">Effets sonores<input type="checkbox" role="switch" id="sound"></label>
+    <label class="switch">Animations et ingrédients<input type="checkbox" role="switch" id="motion"></label>
+    <label class="switch">Dumpling suiveur<input type="checkbox" role="switch" id="companion"></label>
+    <p id="pref-status" class="detail"></p>
+  </dialog>
+
+  <dialog id="collection" class="popup" aria-labelledby="collection-title">
+    <button type="button" class="circle dismiss" aria-label="Fermer la collection" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
+    <p class="eyebrow">Chasse aux dumplings</p>
+    <h2 id="collection-title">Ta collection</h2>
+    <p id="col-state"></p>
+    <div id="shelf"></div>
+    <div id="pending">
+      <p id="clue" role="status" hidden></p>
+      <button class="btn primary" type="button" id="hint"><svg class="icon" aria-hidden="true"><use href="#search"/></svg>Un indice</button>
+      <button class="text-btn" type="button" id="resume">Continuer la chasse</button>
+    </div>
+    <div id="prize" hidden>
+      <img alt="Dumpling royal devant ses sept étoiles dorées" width="941" height="1672">
+      <a class="btn primary" download="Cook-Together-Dumpling-Royal.jpg" href="assets/dumpling-royal.jpg"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Mon fond d’écran</a>
+      <button id="reset-hunt" type="button" class="text-btn">Rejouer</button>
+    </div>
+  </dialog>
+
+  <dialog id="tour" aria-labelledby="tour-title">
+    <div class="tour-bar"><strong id="tour-title">Fast-food <span>· Visite à 360°</span></strong><button type="button" class="circle dismiss" aria-label="Fermer la visite" autofocus><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button></div>
+    <div class="tour-stage">
+      <canvas tabindex="0" aria-label="Panorama. Fais glisser pour regarder autour de toi ou utilise les flèches du clavier."></canvas>
+      <span class="tour-status" role="status">Chargement…</span>
+      <div class="tour-rooms"><button data-room="cuisine" aria-pressed="true">Cuisine</button><button data-room="salle" aria-pressed="false">Salle</button></div>
+    </div>
+    <div class="tour-bar tour-tools">
+      <span>Fais glisser pour explorer</span>
+      <div><button class="circle previous" aria-label="Regarder à gauche" data-view="left"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+        <button class="circle next" aria-label="Regarder à droite" data-view="right"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+        <button class="circle" aria-label="Dézoomer" data-view="out"><svg class="icon" aria-hidden="true"><use href="#minus"/></svg></button>
+        <button class="circle" aria-label="Zoomer" data-view="in"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg></button>
+        <button class="circle" aria-label="Recentrer" data-view="reset"><svg class="icon" aria-hidden="true"><use href="#reset"/></svg></button></div>
+    </div>
+    <p class="reconstruction">Reconstitution 3D d’après la map du fast-food.</p>
+  </dialog>
 
   <dialog id="gallery-view" aria-labelledby="photo-title">
     <div class="viewer">
