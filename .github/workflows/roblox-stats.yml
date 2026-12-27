@@ -114,3 +114,139 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           commit=$(git commit-tree "$(git write-tree)" "${parent[@]}" -m "Statistiques Roblox")
           git push origin "$commit:$branch"
+
+  avatars:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: index.html
+          sparse-checkout-cone-mode: false
+      - name: Lire les portraits et les aperçus 3D officiels des deux fondateurs
+        shell: bash
+        env:
+          RBX_THUMBNAILS: ${{ secrets.ROBLOX_THUMBNAILS_KEY }}
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 - <<'PY'
+          """One-way public thumbnail sync for the two founders. Never expose API credentials."""
+          from http.client import HTTPException
+          from urllib.request import build_opener, HTTPRedirectHandler, Request
+          from urllib.error import HTTPError
+          from urllib.parse import urlsplit
+          from pathlib import Path
+          import os, json, time, re
+
+          TEAM = {"serena": 909570173, "seven": 336776450}
+          ORIGIN = "thumbnails.roblox.com"
+
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+
+          def request(path, key=None):
+              req = Request("https://" + ORIGIN + path, headers={"Accept": "application/json", "User-Agent": "CookTogetherSite/1.1"})
+              if key:
+                  req.add_unredirected_header("x-api-key", key)
+              try:
+                  with build_opener(NoRedirect()).open(req, timeout=12) as res:
+                      raw = res.read(65537)
+                  return json.loads(raw) if len(raw) < 65537 else {}
+              except HTTPError as err:
+                  print("Roblox HTTP", err.code)
+                  return {}
+              except (HTTPException, OSError, ValueError):
+                  return {}
+
+
+          def thumbnail(item, uid):
+              if not isinstance(item, dict) or item.get("targetId") != uid or item.get("state") != "Completed":
+                  return None
+              url = item.get("imageUrl")
+              if not isinstance(url,str) or len(url)>512:
+                  return None
+              parts = urlsplit(url)
+              # Only public, unsigned CDN thumbnail URLs may leave the job.
+              if parts.scheme != "https" or not re.fullmatch(r"[a-z0-9-]+[.]rbxcdn[.]com", parts.netloc):
+                  return None
+              if parts.query or parts.fragment or not re.fullmatch(r"/[A-Za-z0-9_./-]+",parts.path) or ".." in parts.path:
+                  return None
+              return url
+
+
+          def lookup3d(uid,key):
+              path = "/v1/users/avatar-3d?userId=" + str(uid)
+              for delay in (0, 3, 8, 15):
+                  if delay:
+                      time.sleep(delay)
+                  item = request(path, key)
+                  if isinstance(item, dict) and "data" in item:
+                      item = next((v for v in item["data"] if v.get("targetId")==uid), {})
+                  if not isinstance(item, dict) or item.get("state") != "Pending":
+                      return thumbnail(item, uid)
+              return None
+
+
+          def sync():
+              key = os.environ.get("RBX_THUMBNAILS", "").strip()
+              ids = "%2C".join(str(uid) for uid in TEAM.values())
+              path = "/v1/users/avatar?userIds="+ids+"&size=720x720&format=Png&isCircular=false"
+              portraits = {}
+              for delay in (0, 4, 10):
+                  if delay:
+                      time.sleep(delay)
+                  reply = request(path)
+                  for row in reply.get("data", []):
+                      uid = row.get("targetId")
+                      if uid in TEAM.values() and (url := thumbnail(row, uid)):
+                          portraits[uid] = url
+                  if len(portraits) == len(TEAM):
+                      break
+              if not portraits:
+                  raise SystemExit("Images Roblox indisponibles, dernier relevé conservé.")
+              result = {}
+              for name, uid in TEAM.items():
+                  image = portraits.get(uid)
+                  if not image:
+                      continue
+                  model = lookup3d(uid, key) if key else None
+                  print(name, "3D et portrait" if model else "portrait")
+                  result[name] = dict(id=uid, portrait=image, model=model)
+              # No timestamps: an unchanged outfit should not produce a commit.
+              Path("avatars.json").write_text(json.dumps(result, sort_keys=True) + "\n", encoding="utf-8")
+
+
+          if __name__ == "__main__":
+              sync()
+          PY
+      - name: Actualiser les liens des avatars si la tenue a changé
+        shell: bash
+        run: |
+          set -eu
+          export GIT_INDEX_FILE="$RUNNER_TEMP/portraits-index"
+          branch=refs/heads/roblox-avatars
+          parent=()
+          remote=$(git ls-remote --heads origin "$branch")
+          if [[ -n "$remote" ]]; then
+            git fetch --depth=1 origin "$branch"
+            git read-tree FETCH_HEAD
+            parent=(-p FETCH_HEAD)
+            if git show FETCH_HEAD:avatars.json | cmp -s - "$RUNNER_TEMP/avatars.json"; then
+              echo "Tenues inchangées"
+              exit 0
+            fi
+          else
+            git read-tree --empty
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/avatars.json")
+          git update-index --add --cacheinfo "100644,$blob,avatars.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git commit-tree "$(git write-tree)" "${parent[@]}" -m "Avatars de Serena et Seven")
+          git push origin "$commit:$branch"
