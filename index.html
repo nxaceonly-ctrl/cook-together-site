@@ -16,8 +16,8 @@
   <link rel="icon" href="assets/signe.svg" type="image/svg+xml">
   <link rel="preload" href="assets/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/chefs-hiver.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=service4">
-  <script src="main.js?v=service4" defer></script>
+  <link rel="stylesheet" href="styles.css?v=service5">
+  <script src="main.js?v=service5" defer></script>
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
@@ -225,33 +225,34 @@
       <div class="section-heading">
         <p class="eyebrow">L’équipe</p>
         <h2 id="titre-equipe">Derrière <em>les fourneaux.</em></h2>
-        <p class="note">Serena et Seven ont créé Cook Together! Fais tourner les figurines inspirées de leurs tenues ou passe aux portraits officiels Roblox.</p>
+        <p class="note">Serena et Seven ont créé Cook Together! Retrouve leurs deux avatars et leurs profils Roblox.</p>
+        <p class="team-status" hidden>Tenues synchronisées avec Roblox</p>
       </div>
       <div class="team">
         <article class="chef-card">
-          <div class="portrait-toggle" role="group" aria-label="Vue de Serena">
-            <button type="button" aria-pressed="true" data-portrait="model">Figurine 3D</button>
+          <div class="portrait-toggle" hidden role="group" aria-label="Vue de Serena">
+            <button type="button" aria-pressed="true" data-portrait="model">Avatar 3D</button>
             <button type="button" aria-pressed="false" data-portrait="official">Portrait Roblox</button>
           </div>
           <div class="sculpture">
-            <img class="official serena" src="assets/serena.png" width="720" height="720" alt="Portrait officiel Roblox de @Sinina85" loading="lazy" hidden>
-            <canvas data-chef="serena" tabindex="0" role="img" aria-label="Figurine 3D inspirée de l’avatar Roblox de Serena. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
-            <button type="button" class="circle previous" data-turn="-1" aria-label="Tourner Serena à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
-            <button type="button" class="circle next" data-turn="1" aria-label="Tourner Serena à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+            <img class="official serena" src="assets/serena.png" width="720" height="720" alt="Portrait officiel Roblox de @Sinina85" loading="lazy" referrerpolicy="no-referrer" crossorigin="anonymous">
+            <canvas hidden data-chef="serena" tabindex="0" role="img" aria-label="Avatar Roblox 3D de Serena. Fais glisser ou utilise les flèches du clavier pour le tourner."></canvas>
+            <button type="button" class="circle previous" hidden data-turn="-1" aria-label="Tourner Serena à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+            <button type="button" class="circle next" hidden data-turn="1" aria-label="Tourner Serena à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
           </div>
           <div class="signature"><h3>Serena</h3><span>Cofondatrice</span>
             <a href="https://www.roblox.com/users/909570173/profile" target="_blank" rel="noopener noreferrer" aria-label="Profil Roblox de Serena, @Sinina85 (nouvel onglet)"><svg class="icon" aria-hidden="true"><use href="#roblox-icon"/></svg>@Sinina85</a></div>
         </article>
         <article class="chef-card">
-          <div class="portrait-toggle" role="group" aria-label="Vue de Seven">
-            <button type="button" aria-pressed="true" data-portrait="model">Figurine 3D</button>
+          <div class="portrait-toggle" hidden role="group" aria-label="Vue de Seven">
+            <button type="button" aria-pressed="true" data-portrait="model">Avatar 3D</button>
             <button type="button" aria-pressed="false" data-portrait="official">Portrait Roblox</button>
           </div>
           <div class="sculpture">
-            <img class="official seven" src="assets/seven.png" width="720" height="720" alt="Portrait officiel Roblox de @SlendAdri" loading="lazy" hidden>
-            <canvas data-chef="seven" tabindex="0" role="img" aria-label="Figurine 3D inspirée de l’avatar Roblox de Seven. Fais glisser ou utilise les flèches du clavier pour la tourner."></canvas>
-            <button type="button" class="circle previous" data-turn="-1" aria-label="Tourner Seven à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
-            <button type="button" class="circle next" data-turn="1" aria-label="Tourner Seven à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+            <img class="official seven" src="assets/seven.png" width="720" height="720" alt="Portrait officiel Roblox de @SlendAdri" loading="lazy" referrerpolicy="no-referrer" crossorigin="anonymous">
+            <canvas hidden data-chef="seven" tabindex="0" role="img" aria-label="Avatar Roblox 3D de Seven. Fais glisser ou utilise les flèches du clavier pour le tourner."></canvas>
+            <button type="button" class="circle previous" hidden data-turn="-1" aria-label="Tourner Seven à gauche"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+            <button type="button" class="circle next" hidden data-turn="1" aria-label="Tourner Seven à droite"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
           </div>
           <div class="signature"><h3>Seven</h3><span>Cofondateur</span>
             <a href="https://www.roblox.com/users/336776450/profile" target="_blank" rel="noopener noreferrer" aria-label="Profil Roblox de Seven, @SlendAdri (nouvel onglet)"><svg class="icon" aria-hidden="true"><use href="#roblox-icon"/></svg>@SlendAdri</a></div>

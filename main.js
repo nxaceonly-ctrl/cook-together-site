@@ -433,20 +433,7 @@ lightbox.addEventListener('keydown', event => {
   window.addEventListener('pageshow',refreshStats);
   setInterval(()=>{if(!document.hidden){updateGame();refreshStats()}},120000);
   refreshStats();
-
-  // Le portrait Roblox et la figurine sont deux vues de la même personne.
-  for(const card of all('.chef-card')){
-    const canvas=card.querySelector('canvas'), portrait=card.querySelector('.official');
-    const choices=[...card.querySelectorAll('[data-portrait]')];
-    const change=official=>{
-      canvas.hidden=official; portrait.hidden=!official;
-      for(const ctrl of card.querySelectorAll('[data-turn]'))ctrl.hidden=official;
-      for(const choice of choices)choice.setAttribute('aria-pressed',String((choice.dataset.portrait==='official')===official));
-    };
-    for(const choice of choices)choice.addEventListener('click',()=>change(choice.dataset.portrait==='official'));
-  }
 })();
-
 
 // Projection rectilinéaire du panorama équirectangulaire, même sans WebGL.
 (() => {
@@ -569,494 +556,612 @@ lightbox.addEventListener('keydown', event => {
 
 ;(() => {
   'use strict';
-  // Petites figurines en 3D. Maillages et rendu local, sans requête externe.
-  const surfaces = document.querySelectorAll('canvas[data-chef]');
-  if (!surfaces.length) return;
-  const {sin, cos, PI, max, min, abs, sqrt} = Math;
-  const tau = 2*PI;
-  const add = (a,b) => a.map((v,i)=>v+b[i]);
-  const sub = (a,b) => a.map((v,i)=>v-b[i]);
-  const mul = (a,k) => a.map(v=>v*k);
-  const unit = a => mul(a, 1/(Math.hypot(...a)||1));
-  const cross = ([x,y,z],[a,b,c]) => [y*c-z*b,z*a-x*c,x*b-y*a];
-  const axes = [[1,0,0],[0,1,0],[0,0,1]], zero = [0,0,0];
-  const dir = (R,v) => add(add(mul(R[0],v[0]),mul(R[1],v[1])),mul(R[2],v[2]));
-  const rot = (z=0,y=0,x=0) => axes.map(([a,b,c])=>{
-    const d = b*cos(x)-c*sin(x), e = b*sin(x)+c*cos(x);
-    const f = a*cos(y)+e*sin(y);
-    return [f*cos(z)-d*sin(z),f*sin(z)+d*cos(z),e*cos(y)-a*sin(y)];
-  });
-  const along = v => {
-    const y = unit(v), x = unit(cross(y,abs(y[2])>.94 ? axes[1] : axes[2]));
-    return [x,y,cross(x,y)];
-  };
-
-  function sculpt(serena,portrait) {
-    const vertices=[], triangles=[];
-    let origin=zero, frame=axes;
-    function group(center,axesHere,draw) {
-      const o=origin, f=frame;
-      origin=add(o,dir(f,center));
-      frame=axesHere.map(a=>dir(f,a));
-      draw();
-      origin=o; frame=f;
-    }
-    function vertex(p,n,c) {
-      const pos=add(origin,dir(frame,p)), normal=dir(frame,n);
-      vertices.push(...pos,...normal,c>>16,(c>>8)&255,c&255);
-    }
-    function surface(count,rows,wrap,generate) {
-      const first=vertices.length/9;
-      for(let j=0;j<=rows;j++) {
-        for(let i=0;i<count;i++) {
-          generate(i,j);
-          if(!j || (!wrap && !i)) continue;
-          const b=first+j*count+i, a=i ? b-1 : b+count-1;
-          triangles.push(a-count,b-count,a,b-count,b,a);
-        }
-      }
-    }
-    // Profil tourné autour de l'axe vertical.
-    function spin(center,profile,color,count=20) {
-      const last=profile.length-1;
-      surface(count,last,true,(i,j)=>{
-        const t=tau*i/count,[r,h]=profile[j], [r0,h0]=profile[max(0,j-1)], [r1,h1]=profile[min(last,j+1)];
-        const normal=profile[j][2] || unit([h1-h0,r0-r1]);
-        vertex(add(center,[r*cos(t),h,r*sin(t)]),[normal[0]*cos(t),normal[1],normal[0]*sin(t)],color);
-      });
-    }
-    function ball(p,r,c,count=14,steps=9) {
-      const [x,y,z]=typeof r==='number' ? [r,r,r] : r;
-      surface(count,steps,true,(i,j)=>{
-        const angle=i*tau/count, a=PI*(j/steps-.5);
-        const u=cos(angle)*cos(a), v=sin(a), w=sin(angle)*cos(a);
-        vertex(add(p,[x*u,y*v,z*w]),unit([u/x,v/y,w/z]),c);
-      });
-    }
-    function box(p,size,c,bevel=.06,quality=1) {
-      const half=mul(size,.5), b=min(...half,bevel);
-      const inner=half.map(v=>v-b);
-      const coords=inner.map((v,k)=>{
-        const pts=[0,v];
-        for(let j=1;j<=quality;j++) pts.push(v+b*j/quality);
-        return [...pts.slice(1).reverse().map(x=>-x),...pts];
-      });
-      for(let a=0;a<3;a++) for(const s of [-1,1]) {
-        const u=(a+1)%3, v=(a+2)%3;
-        surface(coords[u].length,coords[v].length-1,false,(i,j)=>{
-          const point=[];
-          point[a]=s*half[a];point[u]=coords[u][i];point[v]=coords[v][j];
-          const near=point.map((x,k)=>max(-inner[k],min(inner[k],x)));
-          const n=unit(sub(point,near));
-          vertex(add(add(p,near),mul(n,b)),n,c);
-        });
-      }
-    }
-    // Courbes de Bézier à rayon variable pour les mèches et les détails.
-    function curve(points,radii,c,steps=10,count=8) {
-      const bezier=(pts,t)=> {
-        if(pts.length===1)return pts[0];
-        return bezier(pts.slice(1).map((b,i)=>add(mul(pts[i],1-t),mul(b,t))),t);
-      };
-      const path=Array.from({length:steps+1},(_,j)=>bezier(points,j/steps));
-      const widths=path.map((_,j)=>typeof radii==='number'?radii:bezier(radii.map(x=>[x]),j/steps)[0]);
-      let right;
-      surface(count,steps,true,(i,j)=>{
-        const a=tau*i/count, f=max(0,j-1), g=min(steps,j+1);
-        const tangent=unit(sub(path[g],path[f]));
-        if(!i)right=right?unit(cross(tangent,cross(right,tangent))):along(tangent)[0];
-        const out=add(mul(right,cos(a)),mul(cross(tangent,right),sin(a)));
-        const shift=(widths[f]-widths[g])/(Math.hypot(...sub(path[g],path[f]))||1);
-        vertex(add(path[j],mul(out,widths[j])),unit(add(out,mul(tangent,shift))),c);
-      });
-    }
-    function cord(points,r,c) {
-      curve(points,r,c);
-      ball(points[0],r,c,8,6);
-      ball(points[points.length-1],r,c,8,6);
-    }
-    const ink=0x17151c, dark=0x222029, ivory=0xeeeef1, metal=0xbbc5d5, skin=0xe1bfb0;
-    const chocolate=0x48322b, mocha=0x372721;
-    function segment(a,b,w,d,color,bevel=.043){
-      const diff=sub(a,b);
-      group(mul(add(a,b),.5),along(diff),()=>box(zero,[w,Math.hypot(...diff)+.06,d],color,bevel));
-    }
-    function lock(points,width,c,tone){
-      curve(points,width,c,10,9);
-      if(tone){
-        const line=points.map(([x,y,z],i)=>[x-.02,y+.009,z+width[i]*.976]);
-        curve(line,width.map((r,i)=>i===0||i===width.length-1 ? .002 : .147*r),tone,10,5);
-      }
-    }
-    function ribbon(pos,size,color,tilt=.1){
-      group(pos,rot(tilt),()=>{
-        for(const s of [-1,1]) {
-          group([s*.221*size,0,0],rot(s*.128),()=>{
-            box(zero,mul([.399,.324,.19],size),color,.072*size);
-            ball([.085*size*s,0,.001],mul([.131,.186,.121],size),color);
-          });
-        }
-        ball(zero,mul([.112,.144,.139],size),color);
-      });
-    }
-    function skirt(y,top,bottom,height,color,folds=0){
-      const amount=folds?100:38;
-      surface(amount,5,true,(i,j)=>{
-        const t=tau*i/amount, v=j/5, fold=folds*v*v;
-        const radius=top+(bottom-top)*v+.032*sin(PI*v)+.033*cos(t*20)*fold;
-        const n=t+.417*sin(t*20)*fold;
-        vertex([sin(t)*radius,y-height*v,cos(t)*radius*.729],unit([sin(n),.13+.213*v,cos(n)*1.25]),color);
-      });
-    }
-    function serenaLook(){
-      for(const s of [-1,1]){
-        const left=s<0;
-        const hip=[.437*s,-.975,0], knee=[left?-.553:.447,-1.969,left ? .317 : 0];
-        segment(hip,knee,.819,.852,skin,.068);
-        group(knee,rot(left?-.104:0,left ? .085 : 0,left ? .213 : 0),()=>{
-          box([0,-.415,0],[.807,1.02,.824],skin,.072);
-          box([0,-.796,.021],[.818,.576,.855],ivory,.046);
-          box([0,-.554,.021],[.845,.112,.874],0xdbd9df,.033);
-          box([0,-1.048,.052],[.831,.228,.916],ink,.032);
-          ball([0,-.964,.442],[.34,.087,.107],dark);
-          cord([[-.345,-.984,.478],[0,-1.039,.516],[.345,-.984,.478]],.026,ivory);
-          for(let j=0;j<14;j++){
-            const t=j/14*tau, scale=.417/max(abs(sin(t)),abs(cos(t)));
-            ball([scale*sin(t),-.548,.019+.99*scale*cos(t)],[.104,.052,.054],0xdad9db,8,5);
-          }
-          if(left)ribbon([-.181,-.629,.447],.315,ink,-.16);
-        });
-      }
-      box([0,-.493,-.051],[1.359,1.283,.809],0x221f29,.169);
-      skirt(-.779,.848,1.112,.373,0x211c23,1);
-      skirt(-.714,.861,1.022,.186,ink);
-      skirt(.273,.65,.933,.985,0x141219);
-      box([0,.007,-.009],[1.298,1.422,.794],skin,.185);
-      box([0,.075,.015],[1.396,.563,.817],ink,.177);
-      surface(13,6,false,(i,j)=>{
-        const u=(i-6)/6,t=j/6,y=-.015-.699*t,z=.583+.166*t;
-        vertex([u*(.215+.086*t),y,z-.039*u*u],unit([u*.32,.23,1]),skin);
-      });
-      ball([0,-.405,.694],[.022,.073,.018],metal,8);
-      for(const s of [-1,1]){
-        curve([[.618*s,.512,.163],[.413*s,-.389,.485],[.556*s,-.807,.683],[.993*s,-.673,.303]],[.218,.366,.252,.078],dark);
-        for(let i=0;i<6;i++)ball([s*(.264+.004*i*i),.207-.149*i,.523+i*.024],[.094,.109,.066],ink,8,5);
-        const a=[.67*s,.452,-.033], b=[.973*s,-.259,.084], c=[1.49*s,.599,.239];
-        segment(a,b,.352,.382,skin,.113);
-        segment(b,c,.284,.307,skin,.064);
-        ball(b,.167,skin,10,7);
-        group(c,rot(-.36*s,.15*s,.22),()=>{
-          box([s*.23,-.047,.015],[.443,.249,.356],skin,.096);
-          box([s*.311,-.22,.094],[.244,.236,.319],skin,.052);
-          box([s*.044,.052,.095],[.194,.118,.145],skin,.057);
-          for(let j=-1;j<=1;j++)ball([.446*s,-.224,.109+j*.088],[.055,.019,.036],ivory,8,4);
-        });
-        cord([[0,.511,.405],[.632*s,.587,.428],[.751*s,.719,.086]],.017,ink);
-      }
-      ribbon([0,.314,.498],1.272,ink,-.023);
-      ribbon([0,-.837,.736],.317,dark,-.113);
-      spin([0,.856,0],[[.212,-.221],[.211,.626]],skin);
-      spin([0,.745,0],[[.227,-.03],[.227,.03]],ink);
-      group([0,1.939,0],rot(.068,.074),()=>{
-        box([0,.015,-.029],[1.398,1.216,1.245],skin,.276,2);
-        // Longues mèches, raie au milieu, oreilles blanches et nœud rose.
-        ball([0,.229,-.213],[1.019,.892,.886],mocha,22,12);
-        for(let i=-5;i<=5;i++){
-          const x=i*.179,z=-.982+.452*x*x;
-          curve([[x*.453,.95,-.253],[x*1.14,.431,z-.167],[x,-1.721,z],[x*1.435,-2.548+.143*abs(x),-.485]],[.173,.384,.26,.011],i%2?chocolate:mocha,13,9);
-        }
-        for(const s of [-1,1]){
-          for(let j=0;j<5;j++){
-            const z=.534-.227*j,x=(.867+.066*j)*s;
-            lock([[0,.896,.116],[x*.944,1.414,z],[x*1.257,.082,z+.079],[x*.782,-1.425,z],[x*1.046,-2.727+j*.159,z-.224]],[.082,.175,.273,.13,.009],j%2?chocolate:mocha,j%2?0x684940:0x503931);
-          }
-          lock([[.006,.937,.198],[s*.764,1.234,.958],[s*1.027,-.385,.811],[.394*s,-1.886,.711]],[.077,.287,.127,.013],chocolate,0x664a39);
-          lock([[-.013,.825,.299],[.284*s,1.144,.731],[s*.451,.442,.752],[s*.623,.01,.752]],[.116,.287,.178,.034],mocha,0x503932);
-          for(let i=0;i<3;i++) {
-            const y=.042-i*.243;
-            curve([[s*.784,y,.658],[s*1.038,y+.052-i*.046,.693],[s*1.285,y+.035-i*.071,.685]],[.039,.036,.012],ink,6,6);
-          }
-          group([s*.843,.753,.222],rot(-s*.811),()=>{
-            spin(zero,[[0,-.264],[.371,-.204],[.349,-.111],[.144,.272],[.061,.326],[0,.34]],ivory);
-          });
-        }
-        ribbon([.645,.854,.54],1.06,0xe68eb1,-.552);
-        // Dessin imprimé sur l'accessoire, échantillonné dans le portrait officiel.
-        box([0,-.086,.837],[1.362,.993,.023],0xcac6c5,.009);
-        if(portrait)surface(68,49,false,(i,j)=>{
-          const u=i/67,t=j/49;
-          const x=Math.round(281+14*t+(127-14*t)*u);
-          const y=Math.round(157+88*t-9*u);
-          const q=(x+720*y)*4;
-          vertex([(u-.5)*1.349,.406-.981*t,.852+.026*sin(PI*u)],axes[2],
-            (portrait[q]<<16)+(portrait[q+1]<<8)+portrait[q+2]);
-        });
-      });
-    }
-    function sevenLook(){
-      const denim=0x273342, stitch=0x726556;
-      for(const s of [-1,1]){
-        group([s*.449,-.942,.01],rot(.019*s,.074*s),()=>{
-          box([0,-.983,0],[.883,2.095,1.013],denim,.043);
-          box([0,-1.888,.049],[.899,.354,1.089],0x12141c,.042);
-          for(const j of [-1,1]){
-            cord([[.365*j,-.015,.514],[.314*j,-.153,.519],[.032*j,-.249,.52]],.012,stitch);
-            cord([[.34*j,-.138,-.516],[.29*j,-.489,-.517],[0,-.495,-.521]],.012,stitch);
-            cord([[.413*j,-.021,.514],[.419*j,-1.895,.512]],.009,stitch);
-          }
-          for(const [y,color] of [[-.392,0x323d48],[-.512,0x1d2634],[-1.408,0x242a34],[-1.547,0x1b2532],[-1.716,denim],[-1.834,0x202431]]){
-            curve([[-.42,y,.502],[.023,y+.178,.511],[.423,y-.067,.505]],[.016,.093,.017],color,9,6);
-          }
-        });
-        group([1.345*s,.055,0],rot(.038*s),()=>{
-          box(zero,[.826,2.199,1.047],0x14131b,.066);
-          box([0,-.888,0],[.844,.259,1.052],ink,.044);
-          if(s===-1){
-            for(let i=0;i<7;i++) group([0,-1.055+i*.12,.008],rot(.035*sin(i*1.8)),()=>{
-              box(zero,[.854,.123,1.085],i%3?0xc2bdbb:0xa8a5a6,.036);
-            });
-          }else box([0,-1.028,.002],[.842,.067,1.06],ivory,.02);
-        });
-      }
-      box([0,.064,0],[1.824,2.197,1.065],ink,.053);
-      box([0,.052,.514],[.816,2.107,.11],0xdedce0,.021);
-      box([0,-.878,.535],[.844,.073,.094],metal,.022);
-      for (const s of [-1,1]){
-        segment([.502*s,1.073,.601],[.046*s,.495,.603],.109,.071,ink,.027);
-        for(let i=0;i<6;i++)ball([.438*s,.795-i*.302,.559],[.036,.043,.018],s===1?ivory:0x56545d,8,5);
-        cord([[s*.645,1.527,.468],[.68*s,1.007,.741],[.069*s,.677,.694],[0,.167,.767]],.014,metal);
-        curve([[0,-1.007,.644],[.614*s,-1.373,.568],[1.037*s,-.967,.414]],[.008,.016,.006],metal,13,6);
-      }
-      box([0,.015,.621],[.132,1.701,.071],dark,.027);
-      ribbon([0,1.033,.661],.551,dark,-.072);
-      curve([[0,.167,.767],[.152,.007,.823],[-.128,-.879,.603],[.191,-1.393,.601]],[.013,.015,.009,.005],metal,18);
-      group([0,1.86,.008],rot(-.02,-.036),()=>{
-        box([0,-.112,0],[1.449,1.253,1.305],0x13131a,.215,2);
-        ball([0,.252,-.213],[1.076,.974,.931],0x191920,20,12);
-        for(const s of [-1,1]){
-          for(let i=0;i<11;i++){
-            const t=i*.273,x=sin(t),z=cos(t);
-            const sx=s*x;
-            lock([[sx*.542,.74,z*.389],[sx*1.167,.664,z*1.192-.234],[sx*1.011,.021,z-.241],[sx*1.263,-.374+.091*(i%3),z*1.114-.188]],[.122,.327,.164,.009],i%2?dark:ink,0x36333d);
-          }
-          for(let j=0;j<4;j++) {
-            const x=.119+j*.238;
-            lock([[.006,.711,-.948],[s*x,1.099,-1.301],[s*x*1.237,.055,-1.078],[s*x*1.21,-.429,-1.001+.327*x]],[.053,.283,.181,.006],j%2?dark:ink,0x353544);
-          }
-          for(let j=0;j<4;j++) {
-            const y=.967-.21*j;
-            lock([[s*.008,y,.588],[.601*s,y+.647,.526],[.955*s,y-.675,.579],[s*(1.308-.081*j),y-.113,.55]],[.036,.307,.183,.002],j%2?0x1b1b22:0x24242c,j%2?0x3f3d48:0x454451);
-          }
-          lock([[s*.87,.467,.085],[s*1.011,-.081,.468],[s*.794,-.465,.551],[s*.881,-.794,.477]],[.189,.217,.151,.009],dark,0x45434f);
-          const center=s*.319;
-          ball([center,-.264,.681],[.273,.229,.047],0x2d2b37,16);
-          for(let i=0;i<8;i++){
-            const p=t=>[center+.28*sin(t),-.264+.22*cos(t),.714];
-            curve([p(i*PI/4),p((i+.5)*PI/4),p((i+1)*PI/4)],.023,0x111016,3,5);
-          }
-          curve([[center-.119,-.263,.732],[center-.019,-.146,.736],[center+.04,-.126,.733]],[.004,.016,.003],0x898492,6,4);
-        }
-        for(let j=0;j<6;j++){
-          const x=(j-2.5)*.242, shade=j===2||j===4?0x8e8d92:0x4c4a59;
-          lock([[.151,.856,.613],[x+.328,1.034,.946],[x+.025,.101,.916],[x-.192,-.168+.148*sin(j),.823]],[.097,.232,.149,.006],j%2?0x1c1b21:0x2e2e36,shade);
-        }
-        lock([[.133,.843,.704],[.246,.561,1.182],[-.213,.169,1.136],[-.697,.057,.873]],[.113,.189,.12,.002],0x26252e,0xb6b8bf);
-        lock([[0,.799,.346],[.114,1.239,.249],[-.167,1.405,.243],[-.587,1.294,.129]],[.119,.097,.083,.003],ink,0x44424c);
-      });
-    }
-    if(serena)serenaLook();else sevenLook();
-    return {v:Float32Array.from(vertices),f:Uint32Array.from(triangles)};
+  // Seuls les aperçus publics émis par le CDN Roblox peuvent alimenter la visionneuse.
+  function robloxURL(raw) {
+    const u=new URL(raw);
+    if(u.protocol!=='https:'||!/^[a-z0-9-]+\.rbxcdn\.com$/.test(u.hostname)||u.search||u.hash||u.port||u.username||u.password)
+      throw Error('Aperçu Roblox indisponible');
+    return u.href;
   }
-  // Projection, éclairage, puis test de profondeur par pixel.
-  function renderer(canvas,mesh,serena) {
-    const {v,f}=mesh, p=new Float32Array(v.length/9*6);
-    const ctx=canvas.getContext('2d');
-    let zbuf, frame;
-    return function draw(theta,fast=false) {
-      const ratio=min((fast ? 1.15 : 2.3), (fast ? 424 : 864)/max(canvas.clientWidth,canvas.clientHeight,1));
-      const w=Math.round(canvas.clientWidth*ratio), h=Math.round(canvas.clientHeight*ratio);
-      if(!w || !h)return;
-      if(!frame || w!==canvas.width || h!==canvas.height){
-        canvas.width=w;canvas.height=h;
-        zbuf=new Float32Array(w*h);
-        frame=ctx.createImageData(w,h);
+  function resource(ref){
+    if(typeof ref!=='string')throw Error('Ressource invalide');
+    if(ref.startsWith('https://'))return robloxURL(ref);
+    if(!/^[a-zA-Z0-9_-]{16,180}$/.test(ref))throw Error('Identifiant de ressource invalide');
+    let shard=31;
+    for(let i=0;i<ref.length;i++)shard ^= ref.charCodeAt(i);
+    return 'https://t'+(shard%8)+'.rbxcdn.com/'+ref;
+  }
+  async function grab(url,type,bytes) {
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),18000);
+    try{
+      const response=await fetch(url,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:type==='json'?'no-store':'default'});
+      if(!response.ok||Number(response.headers.get('Content-Length'))>bytes)throw Error('Aperçu indisponible');
+      const blob=await response.blob();
+      if(blob.size>bytes)throw Error('Taille de la ressource incorrecte');
+      if(type==='blob')return blob;
+      const body=await blob.text();
+      return type==='json'?JSON.parse(body):body;
+    }finally{clearTimeout(timer)}
+  }
+  async function loadPicture(url){
+    const blob=await grab(url,'blob',12800000);
+    const local=URL.createObjectURL(blob),image=new Image();
+    try{
+      image.src=local;await image.decode();
+      if(!image.naturalWidth||image.naturalWidth>4096||image.naturalHeight>4096)throw Error('Dimensions incorrectes');
+      return image;
+    }finally{URL.revokeObjectURL(local)}
+  }
+  function readMaterials(text,refs){
+    const materials=new Map();
+    let active;
+    for(const raw of text.split('\n')){
+      const [cmd,...args]=raw.split('#')[0].trim().split(/\s+/);
+      if(cmd==='newmtl'){
+        active={color:[1,1,1],opacity:1};
+        materials.set(args.join(' '),active);
       }
-      zbuf.fill(-1e7);
-      const data=frame.data;
-      data.fill(0);
-      const cy=cos(theta),sy=sin(theta),sx=.106,cx=sqrt(1-sx*sx);
-      const k=min(w/5.38,h/(serena?6.99:6.82));
-      for(let j=0,i=0;j<v.length;j+=9,i+=6){
-        const x=cy*v[j]+sy*v[j+2],z=cy*v[j+2]-sy*v[j],y=v[j+1];
-        p[i]=w*.5+x*k;
-        p[i+1]=h*.5-(cx*y-sx*z+(serena?.096:-.116))*k;
-        p[i+2]=(sx*y+cx*z)*k;
-        const u=cy*v[j+3]+sy*v[j+5],q=cy*v[j+5]-sy*v[j+3],b=cx*v[j+4]-sx*q,d=sx*v[j+4]+cx*q;
-        const key=max(0,-.466*u+.659*b+.59*d);
-        const edge=max(0,.757*u+.424*b-.49*d);
-        const back=max(0,-.799*u+.229*b-.553*d);
-        const flat=.717+.343*key+.049*b;
-        const spec=max(0,-.263*u+.376*b+.889*d)**27;
-        p[i+3]=v[j+6]*(flat+.04)+spec*37+93*edge**3+68*back**3;
-        p[i+4]=v[j+7]*flat+spec*34+58*edge**3+12*back**3;
-        p[i+5]=v[j+8]*(flat+.025)+spec*29+23*edge**3+31*back**3+4;
+      if(!active)continue;
+      if(cmd==='Kd'&&args.length>=3&&args.slice(0,3).every(n=>Number.isFinite(+n)))active.color=args.slice(0,3).map(n=>Math.max(0,Math.min(1,+n)));
+      if((cmd==='d'||cmd==='Tr')&&Number.isFinite(+args[0]))active.opacity=Math.max(0,Math.min(1,cmd==='Tr'?1-args[0]:+args[0]));
+      if(cmd==='map_Kd'&&args.length){
+        const path=args.at(-1), lower=path.toLowerCase(), token=lower.match(/[a-f0-9]{32}/)?.[0];
+        const id=refs.find(r=>r.toLowerCase()===lower||(token&&r.toLowerCase().includes(token)));
+        const index=Number(lower.match(/^(?:texture_?)?(\d+)(?:\.png)?$/)?.[1]);
+        active.url=resource(id||refs[index]||(refs.length===1?refs[0]:path));
       }
-      for(let j=0;j<f.length;j+=3){
-        const a=f[j]*6,b=f[j+1]*6,c=f[j+2]*6;
-        const ax=p[a],ay=p[a+1],bx=p[b],by=p[b+1],cx=p[c],cy=p[c+1];
-        const e=bx-ax,f1=by-ay,g=cx-ax,h1=cy-ay;
-        const det=e*h1-f1*g;
-        if(abs(det)<.0002)continue;
-        const x0=max(0,Math.ceil(min(ax,bx,cx))), x1=min(w-1,Math.floor(max(ax,bx,cx)));
-        const y0=max(0,Math.ceil(min(ay,by,cy))), y1=min(h-1,Math.floor(max(ay,by,cy)));
-        const du=h1/det,dv=-f1/det;
-        for(let y=y0;y<=y1;y++){
-          let u=(x0-ax)*du-(y-ay)*g/det, v=(x0-ax)*dv+(y-ay)*e/det;
-          for(let x=x0;x<=x1;x++,u+=du,v+=dv){
-            const r=1-u-v;
-            if(u<-.00001||v<-.00001||r<-.00001)continue;
-            const i=x+y*w;
-            const depth=r*p[a+2]+u*p[b+2]+v*p[c+2];
-            if(depth<=zbuf[i])continue;
-            zbuf[i]=depth;
-            const l=i*4;
-            data[l]=r*p[a+3]+u*p[b+3]+v*p[c+3];
-            data[l+1]=r*p[a+4]+u*p[b+4]+v*p[c+4];
-            data[l+2]=r*p[a+5]+u*p[b+5]+v*p[c+5];
-            data[l+3]=255;
-          }
+    }
+    return materials;
+  }
+  function readOBJ(text,materials) {
+    const xyz=[], uv=[], normal=[], faces=new Map();
+    const triple=parts=>parts.slice(0,3).map(Number);
+    let name='',group,vertices=0;
+    const index=(raw,len)=>{
+      const n=Number(raw);
+      if(!n||!Number.isInteger(n)||Math.abs(n)>len)throw Error('Indice OBJ invalide');
+      return n>0?n-1:len+n;
+    };
+    function point(token){
+      const [a,b,c]=token.split('/');
+      return [index(a,xyz.length),b?index(b,uv.length):-1,c?index(c,normal.length):-1];
+    }
+    for(const raw of text.split('\n')){
+      const [op,...parts]=raw.split('#')[0].trim().split(/\s+/);
+      if(op==='v')xyz.push(triple(parts));
+      else if(op==='vn')normal.push(triple(parts));
+      else if(op==='vt')uv.push([+parts[0],+parts[1]]);
+      else if(op==='usemtl')name=parts.join(' ');
+      else if(op==='f'&&parts.length>=3){
+        if(!faces.has(name))faces.set(name,[]);
+        group=faces.get(name);
+        const first=point(parts[0]);
+        let prev=point(parts[1]);
+        for(let k=2;k<parts.length;k++){
+          if((vertices+=3)>1500000)throw Error('Modèle trop grand');
+          const next=point(parts[k]);group.push(first,prev,next);prev=next;
         }
       }
-      if(!fast){
-        const step=max(1,Math.round(.064*k));
-        const taps=[1,-1,w,-w,w+1,-w-1,w-1,1-w].map(s=>s*step);
-        for(let j=0;j<zbuf.length;j++){
-          if(!data[j*4+3])continue;
-          let occlusion=0;
-          for(let n=0;n<taps.length;n++){
-            const dz=(zbuf[j+taps[n]]-zbuf[j])/step;
-            if(dz>.56&&dz<5)occlusion+=min(1,dz-.56,5-dz);
+    }
+    if(!vertices)throw Error('Aucun triangle');
+    const positions=new Float32Array(3*vertices),normals=new Float32Array(3*vertices),uvs=new Float32Array(2*vertices),groups=[];
+    let i=0;
+    for(const [key,points] of faces){
+      const mat=materials.get(key)||(materials.size===1?[...materials.values()][0]:null)||{color:[1,1,1]};
+      if(mat.url&&!mat.image)throw Error('Texture manquante');
+      groups.push({start:i,count:points.length,...mat});
+      let flat;
+      for(let k=0;k<points.length;k++){
+        const [a,b,c]=points[k];
+        positions.set(xyz[a],3*i);
+        if(b>=0)uvs.set(uv[b],2*i);
+        if(c>=0)normals.set(normal[c],3*i);
+        else {
+          const t=k-k%3;
+          if(!flat||k%3===0){
+            const p=xyz[points[t][0]],q=xyz[points[t+1][0]],r=xyz[points[t+2][0]];
+            const A=q.map((v,j)=>v-p[j]),B=r.map((v,j)=>v-p[j]);
+            const n=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];
+            const len=Math.hypot(...n)||1;flat=n.map(x=>x/len);
           }
-          const shade=1-occlusion*.052;
-          for(let channel=0;channel<3;channel++)data[j*4+channel]*=shade;
+          normals.set(flat,3*i);
+        }
+        i++;
+      }
+    }
+    if(!positions.every(Number.isFinite)||!uvs.every(Number.isFinite)||!normals.every(Number.isFinite))throw Error('Coordonnées invalides');
+    return {positions,normals,uvs,groups};
+  }
+  async function loadOfficialModel(url){
+    const info=await grab(robloxURL(url),'json',300000);
+    const refs=Array.isArray(info.textures)?info.textures.filter(r=>typeof r==='string'):[];
+    const [obj,mtl]=await Promise.all([grab(resource(info.obj),'text',24000000),grab(resource(info.mtl),'text',512000)]);
+    const materials=readMaterials(mtl,refs),textures=new Map();
+    if(!materials.size)throw Error('Matériaux indisponibles');
+    if(materials.size>256)throw Error('Trop de matériaux');
+    for(const mat of materials.values()){
+      if(!mat.url&&refs.length===1&&materials.size===1)mat.url=resource(refs[0]);
+      if(mat.url)textures.set(mat.url,null);
+    }
+    if(textures.size>40)throw Error('Trop de textures');
+    await Promise.all([...textures.keys()].map(async u=>textures.set(u,await loadPicture(u))));
+    materials.forEach(m=>{if(m.url)m.image=textures.get(m.url)});
+    const model=readOBJ(obj,materials);
+    const view=info.camera?.direction, pos=info.camera?.position, bounds=info.aabb;
+    if(Number.isFinite(view?.x)&&Number.isFinite(view?.z))model.yaw=-Math.atan2(view.x,view.z);
+    else if(pos&&bounds?.min&&bounds?.max)model.yaw=-Math.atan2(pos.x-(bounds.min.x+bounds.max.x)/2,pos.z-(bounds.min.z+bounds.max.z)/2);
+    else model.yaw=Math.PI;
+    return model;
+  }
+
+  // Géométrie OBJ, axe Y vertical, caméra côté +Z, angles en radians.
+  function createAvatarViewer(canvas, model) {
+    const {positions, normals, uvs, groups} = model;
+    const count = positions.length / 3;
+    if (!count || count % 3 || normals.length !== count * 3 || uvs.length !== count * 2 ||
+        !groups.length || groups.some(g => !Number.isInteger(g.start) || !Number.isInteger(g.count) ||
+        g.start < 0 || g.count < 0 || g.count % 3 || g.start + g.count > count)) {
+      throw Error('Géométrie de l’avatar invalide');
+    }
+
+    // Le cadrage reste stable pendant un tour complet, même avec des accessoires.
+    const lo = [Infinity, Infinity, Infinity], hi = lo.map(x => -x);
+    for (let i = 0; i < positions.length; i++) {
+      const k = i % 3;
+      lo[k] = Math.min(lo[k], positions[i]);
+      hi[k] = Math.max(hi[k], positions[i]);
+    }
+    const center = lo.map((v, k) => (v + hi[k]) / 2);
+    let radius = 0;
+    for (let i = 0; i < positions.length; i += 3) {
+      radius = Math.max(radius, Math.hypot(positions[i] - center[0], positions[i+2] - center[2]));
+    }
+    const halfHeight = (hi[1] - lo[1]) / 2 + .05 * radius;
+    if (!(halfHeight > 0) || !Number.isFinite(radius + halfHeight)) throw Error('Avatar vide');
+
+    const gl = canvas.getContext('webgl', {alpha:true, antialias:true, premultipliedAlpha:true});
+    if (!gl || gl.isContextLost()) throw Error('WebGL indisponible');
+    const initial = Number.isFinite(model.yaw) ? model.yaw : 0;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const events = new AbortController();
+    const on = (name, fn) => canvas.addEventListener(name, fn, {signal:events.signal});
+    const oldTouch = canvas.style.touchAction, oldTab = canvas.getAttribute('tabindex');
+    let angle = initial, goal = angle, frame = 0, last = 0, pointer = null, disposed = false;
+    let program, uniforms, batches, observer;
+    const buffers = [], textures = new Map();
+
+    function setup() {
+      program = gl.createProgram();
+      function shader(type, source) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, source);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          const log = gl.getShaderInfoLog(sh);
+          gl.deleteShader(sh);
+          throw Error(log || 'Shader invalide');
+        }
+        gl.attachShader(program, sh);
+        gl.deleteShader(sh);
+      }
+      shader(gl.VERTEX_SHADER, `
+        attribute vec3 position, normal;
+        attribute vec2 uv;
+        uniform vec3 center, scale;
+        uniform vec2 turn;
+        varying mediump vec2 tex;
+        varying mediump vec3 n;
+        vec3 orient(vec3 p) {
+          float z = turn.x*p.z - turn.y*p.x;
+          return vec3(turn.x*p.x + turn.y*p.z, .99875*p.y - .05*z, .05*p.y + .99875*z);
+        }
+        void main() {
+          gl_Position = vec4(orient(position-center)*scale, 1.);
+          tex = uv;
+          n = orient(normal);
+        }`);
+      shader(gl.FRAGMENT_SHADER, `
+        precision mediump float;
+        varying mediump vec2 tex;
+        varying mediump vec3 n;
+        uniform sampler2D diffuse;
+        uniform vec4 tint;
+        uniform bool translucent;
+        void main() {
+          vec4 base = texture2D(diffuse, tex) * tint;
+          if (base.a < .005 || (base.a < .995) != translucent) discard;
+          vec3 N = dot(n,n) > .0001 ? normalize(n) : vec3(0.,0.,1.);
+          if (N.z < 0.) N = -N;
+          float key = max(0., dot(N, vec3(-.44, .60, .67)));
+          float fill = max(0., dot(N, vec3(.79, .17, .58)));
+          float rim = pow(1.-clamp(N.z, 0., 1.), 3.) * max(.0, N.y*.55 + N.x*.45 + .42);
+          vec3 light = vec3(.70, .69, .72) + key*vec3(.39,.38,.35) + fill*vec3(.09,.10,.12);
+          vec3 rgb = base.rgb * light + vec3(.21,.12,.12) * rim;
+          gl_FragColor = vec4(min(vec3(1.),rgb)*base.a, base.a);
+        }`);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);
+      uniforms = {};
+      for (const k of ['center','scale','turn','tint','translucent']) uniforms[k] = gl.getUniformLocation(program, k);
+      gl.uniform3fv(uniforms.center, center);
+      function attribute(name, size, data) {
+        const b = gl.createBuffer(), location = gl.getAttribLocation(program, name);
+        buffers.push(b);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
+      }
+      attribute('position', 3, positions);
+      attribute('normal', 3, normals);
+      attribute('uv', 2, uvs);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      function texture(img) {
+        if (textures.has(img)) return textures.get(img);
+        const t = gl.createTexture();
+        textures.set(img, t);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+        const pot = x => x > 0 && (x & (x - 1)) === 0;
+        const mip = img && pot(img.naturalWidth) && pot(img.naturalHeight);
+        if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+        else {
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        }
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+        return t;
+      }
+      batches = groups.filter(g => g.count).map(g => {
+        let x = 0, z = 0;
+        for (let i = g.start; i < g.start + g.count; i++) {
+          x += positions[3*i];
+          z += positions[3*i+2];
+        }
+        return {...g, x:x/g.count, z:z/g.count, texture:texture(g.image), tint:[...g.color, g.opacity ?? 1]};
+      });
+      if (!batches.length || gl.getError() !== gl.NO_ERROR) throw Error('Chargement 3D impossible');
+      gl.enable(gl.DEPTH_TEST);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clearColor(0,0,0,0);
+    }
+
+    function draw() {
+      if (disposed || gl.isContextLost()) return;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, 2048 / Math.max(w,h));
+      const W = Math.max(1, Math.round(w*dpr)), H = Math.max(1, Math.round(h*dpr));
+      if (canvas.width !== W) canvas.width = W;
+      if (canvas.height !== H) canvas.height = H;
+      const c = Math.cos(angle), s = Math.sin(angle), fit = .93 / Math.max(halfHeight, radius*h/w);
+      gl.viewport(0,0,W,H);
+      gl.depthMask(true);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(uniforms.turn, c, s);
+      gl.uniform3f(uniforms.scale, fit*h/w, fit, -.97/(radius + .05*halfHeight));
+      batches.sort((a,b) => c*(a.z-b.z)-s*(a.x-b.x));
+      for (const pass of [0,1]) {
+        if (pass) gl.enable(gl.BLEND);
+        else gl.disable(gl.BLEND);
+        gl.depthMask(!pass);
+        gl.uniform1i(uniforms.translucent, pass);
+        for (const batch of batches) {
+          gl.bindTexture(gl.TEXTURE_2D, batch.texture);
+          gl.uniform4fv(uniforms.tint, batch.tint);
+          gl.drawArrays(gl.TRIANGLES, batch.start, batch.count);
+        }
+      }
+    }
+
+    function tick(now) {
+      frame = 0;
+      const dt = last ? Math.min(60, now-last) : 16;
+      last = now;
+      angle += (goal-angle) * (1 - Math.exp(-dt/65));
+      if (reduced.matches || document.documentElement.classList.contains('still') || pointer || Math.abs(goal-angle) < .001) angle = goal;
+      else frame = requestAnimationFrame(tick);
+      draw();
+    }
+    function rotate(radians) {
+      if (disposed || !Number.isFinite(radians)) return;
+      goal += radians;
+      if (!frame) {
+        last = 0;
+        frame = requestAnimationFrame(tick);
+      }
+    }
+    function reset() {
+      goal = angle;
+      rotate(Math.atan2(Math.sin(initial-angle), Math.cos(initial-angle)));
+    }
+    function destroy() {
+      if (disposed) return;
+      disposed = true;
+      events.abort();
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+      for (const b of buffers) gl.deleteBuffer(b);
+      for (const t of textures.values()) gl.deleteTexture(t);
+      if (program) gl.deleteProgram(program);
+      canvas.style.touchAction = oldTouch;
+      if (oldTab === null) canvas.removeAttribute('tabindex');
+      else canvas.setAttribute('tabindex',oldTab);
+    }
+    try {
+      setup();
+      draw();
+      observer = new ResizeObserver(draw);
+      observer.observe(canvas);
+      canvas.style.touchAction = 'pan-y pinch-zoom';
+      if (oldTab === null) canvas.tabIndex = 0;
+      on('webglcontextlost', e => e.preventDefault());
+      on('webglcontextrestored', () => {
+        buffers.length = 0;
+        textures.clear();
+        setup();
+        draw();
+      });
+      on('pointerdown', e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        pointer = {id:e.pointerId, x:e.clientX, start:angle};
+        goal = angle;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      on('pointermove', e => {
+        if (pointer?.id !== e.pointerId) return;
+        goal = pointer.start + 2*Math.PI*(e.clientX-pointer.x)/Math.max(1,canvas.clientWidth);
+        rotate(0);
+      });
+      on('lostpointercapture', e => { if (pointer?.id === e.pointerId) pointer = null; });
+      on('keydown', e => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key === 'Home') reset();
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') rotate((e.key === 'ArrowLeft' ? -1 : 1)*Math.PI/8);
+        else return;
+        e.preventDefault();
+      });
+      return {rotate, reset, destroy};
+    } catch (error) {
+      destroy();
+      throw error;
+    }
+  }
+
+  // Projection orthographique en Canvas 2D pour les appareils sans WebGL.
+  function createSoftwareAvatarViewer(canvas, model) {
+    const ctx=canvas.getContext('2d');
+    if(!ctx) throw Error('Canvas 2D indisponible');
+    const {positions:p,normals:n,uvs:uv}=model, initial=model.yaw||0;
+    const textures=new Map();
+    function texture(img) {
+      if(!img) return {w:1,h:1,pixels:[255,255,255,255]};
+      if(textures.has(img)) return textures.get(img);
+      const tmp=document.createElement('canvas'), scale=Math.min(1,1024/Math.max(img.naturalWidth,img.naturalHeight));
+      const w=tmp.width=Math.max(1,Math.round(img.naturalWidth*scale)), h=tmp.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      const c=tmp.getContext('2d');
+      c.drawImage(img,0,0,w,h);
+      const tex={w,h,pixels:c.getImageData(0,0,w,h).data};
+      textures.set(img,tex);
+      return tex;
+    }
+    const groups=model.groups.map(g=>({...g,...texture(g.image)}));
+    const min=[Infinity,Infinity,Infinity], max=min.map(x=>-x);
+    for(let i=0;i<p.length;i++){
+      const k=i%3;
+      min[k]=Math.min(min[k],p[i]); max[k]=Math.max(max[k],p[i]);
+    }
+    const [cx,cy,cz]=min.map((x,k)=>(x+max[k])/2);
+    let r2=0;
+    for(let i=0;i<p.length;i+=3) r2=Math.max(r2,(p[i]-cx)**2+(p[i+2]-cz)**2);
+    const radius=Math.sqrt(r2), half=(max[1]-min[1])/2+.05*radius;
+    const pos=new Float32Array(p.length), light=new Float32Array(p.length/3);
+    let yaw=initial, frame, depth, drag=null, timer=0, last=0, disposed=false;
+    function paint() {
+      timer=0;
+      const w=canvas.clientWidth,h=canvas.clientHeight;
+      if(disposed||!w||!h) return;
+      last=performance.now();
+      const res=Math.min(drag?300:620,Math.max(w,h)*Math.min(2,window.devicePixelRatio||1))/Math.max(w,h);
+      const W=Math.max(1,Math.round(w*res)), H=Math.max(1,Math.round(h*res));
+      if(!frame||frame.width!==W||frame.height!==H) {
+        canvas.width=W; canvas.height=H;
+        frame=ctx.createImageData(W,H); depth=new Float32Array(W*H);
+      }
+      const buf=frame.data, zoom=.465*Math.min(W/radius,H/half);
+      const c=Math.cos(yaw),s=Math.sin(yaw);
+      buf.fill(0); depth.fill(-Infinity);
+      for(let i=0;i<p.length;i+=3){
+        const x=p[i]-cx,y=p[i+1]-cy,z=p[i+2]-cz,t=c*z-s*x;
+        pos[i]=W*.5+zoom*(c*x+s*z);
+        pos[i+1]=H*.5-zoom*(.99875*y-.05*t);
+        pos[i+2]=.05*y+.99875*t;
+        const nx=c*n[i]+s*n[i+2], ny=n[i+1], nz=c*n[i+2]-s*n[i];
+        const side=nz<0?-1:1;
+        light[i/3]=.70+.38*Math.max(0,side*(-.44*nx+.60*ny+.67*nz))+.1*Math.max(0,side*(.79*nx+.17*ny+.58*nz));
+      }
+      for(const g of groups) {
+        const {pixels,w:tw,h:th,color,opacity=1}=g;
+        if(opacity<=0) continue;
+        for(let j=g.start;j<g.start+g.count;j+=3) {
+          const a=3*j, u=2*j;
+          const x=pos[a],y=pos[a+1], bx=pos[a+3],by=pos[a+4], dx=pos[a+6],dy=pos[a+7];
+          const det=(bx-x)*(dy-y)-(by-y)*(dx-x);
+          if(Math.abs(det)<.00001) continue;
+          const x0=Math.max(0,Math.ceil(Math.min(x,bx,dx)-.5)),x1=Math.min(W-1,Math.floor(Math.max(x,bx,dx)-.5));
+          const y0=Math.max(0,Math.ceil(Math.min(y,by,dy)-.5)),y1=Math.min(H-1,Math.floor(Math.max(y,by,dy)-.5));
+          for(let iy=y0;iy<=y1;iy++) for(let ix=x0;ix<=x1;ix++){
+            const px=ix+.5-x,py=iy+.5-y;
+            const B=(px*(dy-y)-py*(dx-x))/det, C=(py*(bx-x)-px*(by-y))/det, A=1-B-C;
+            if(A<-.00001||B<-.00001||C<-.00001) continue;
+            const z=A*pos[a+2]+B*pos[a+5]+C*pos[a+8],o=iy*W+ix;
+            if(z<=depth[o]) continue;
+            const tu=A*uv[u]+B*uv[u+2]+C*uv[u+4], tv=A*uv[u+1]+B*uv[u+3]+C*uv[u+5];
+            const tx=Math.min(tw-1,Math.max(0,Math.floor(tu*tw))), ty=Math.min(th-1,Math.max(0,Math.floor((1-tv)*th)));
+            const k=4*(ty*tw+tx), alpha=pixels[k+3]*opacity;
+            if(alpha<16) continue;
+            depth[o]=z;
+            const l=A*light[j]+B*light[j+1]+C*light[j+2], d=4*o;
+            for(let channel=0;channel<3;channel++) buf[d+channel]=pixels[k+channel]*color[channel]*l;
+            buf[d+3]=alpha;
+          }
         }
       }
       ctx.putImageData(frame,0,0);
+    }
+    function schedule(){
+      if(!timer&&!disposed)timer=setTimeout(paint,Math.max(0,last+50-performance.now()));
+    }
+    function rotate(delta){if(Number.isFinite(delta)){yaw+=delta;schedule();}}
+    function reset(){yaw=initial;schedule();}
+    const events=new AbortController(), style=canvas.style.touchAction, tabindex=canvas.getAttribute('tabindex');
+    const on=(type,fn)=>canvas.addEventListener(type,fn,{signal:events.signal});
+    const observer=new ResizeObserver(schedule);
+    observer.observe(canvas);
+    canvas.style.touchAction='pan-y pinch-zoom';
+    if(tabindex===null)canvas.tabIndex=0;
+    on('pointerdown',e=>{
+      if(e.button||!e.isPrimary)return;
+      drag={id:e.pointerId,x:e.clientX,yaw};
+      canvas.setPointerCapture(e.pointerId);
+    });
+    on('pointermove',e=>{
+      if(drag?.id!==e.pointerId)return;
+      yaw=drag.yaw+2*Math.PI*(e.clientX-drag.x)/Math.max(1,canvas.clientWidth);
+      schedule();
+    });
+    on('lostpointercapture',()=>{drag=null;schedule();});
+    on('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey)return;
+      if(e.key==='Home')reset();
+      else if(e.key==='ArrowLeft'||e.key==='ArrowRight')rotate((e.key==='ArrowLeft'?-1:1)*Math.PI/8);
+      else return;
+      e.preventDefault();
+    });
+    schedule();
+    function destroy(){
+      disposed=true;clearTimeout(timer);observer.disconnect();events.abort();
+      canvas.style.touchAction=style;
+      if(tabindex===null)canvas.removeAttribute('tabindex');else canvas.setAttribute('tabindex',tabindex);
+      textures.clear(); groups.length=0; frame=depth=null;
+    }
+    return {rotate,reset,destroy};
+  }
+
+  // Un changement de tenue remplace indépendamment le portrait et le modèle de chaque membre.
+  const team = document.querySelector('#equipe');
+  const manifest = 'https://raw.githubusercontent.com/nxaceonly-ctrl/cook-together-site/roblox-avatars/avatars.json';
+  const users = {serena:909570173,seven:336776450};
+
+  function bindMember(card) {
+    const img = card.querySelector('.official'), canvas = card.querySelector('canvas');
+    const name = canvas.dataset.chef;
+    const toggle = card.querySelector('.portrait-toggle'), turns = card.querySelectorAll('[data-turn]');
+    const choices = toggle.querySelectorAll('[data-portrait]');
+    const local = img.src;
+    let viewer = null, activeURL = null, showPortrait = false;
+    function show() {
+      const is3D = !!viewer && !showPortrait;
+      toggle.hidden = !viewer;
+      canvas.hidden = !is3D;
+      img.hidden = is3D;
+      for (const button of turns) button.hidden = !is3D;
+      for (const button of choices) button.setAttribute('aria-pressed',String((button.dataset.portrait==='model')===is3D));
+      if (is3D) viewer.rotate(0);
+    }
+    for (const button of choices) button.addEventListener('click',()=>{
+      showPortrait = button.dataset.portrait==='official';
+      show();
+    });
+    for (const button of turns) button.addEventListener('click',()=>viewer?.rotate(Number(button.dataset.turn)*Math.PI/6));
+    img.addEventListener('error',()=>{
+      if (img.src!==local) { img.style.transform=''; img.src=local; }
+      delete card.dataset.synced;
+    });
+    // Le cadrage du PNG Roblox varie avec les accessoires. Conserver une marge en haut et en bas.
+    function fitPortrait(photo) {
+      const sample = document.createElement('canvas');
+      const size = sample.width = sample.height = 96;
+      const ctx = sample.getContext('2d');
+      ctx.drawImage(photo,0,0,size,size);
+      const rgba = ctx.getImageData(0,0,size,size).data;
+      let left=size, top=size, right=0, bottom=0;
+      for (let y=0;y<size;y++) for (let x=0;x<size;x++) {
+        if (rgba[(y*size+x)*4+3]<35) continue;
+        left=Math.min(left,x); right=Math.max(right,x+1);
+        top=Math.min(top,y); bottom=Math.max(bottom,y+1);
+      }
+      if (bottom<=top || right<=left) return;
+      const scale=Math.min(1.3, .89*size/(bottom-top), .97*size/(right-left));
+      const dx=(size-left-right)*scale*50/(size*1.1), dy=(size-top-bottom)*scale*50/size;
+      img.style.transform='translate('+dx+'%,'+dy+'%) scale('+scale+')';
+    }
+    async function updatePortrait(url) {
+      if (img.src!==url || !img.naturalWidth) {
+        const preview = new Image();
+        preview.referrerPolicy = 'no-referrer';
+        preview.crossOrigin = 'anonymous';
+        preview.src = url;
+        await Promise.race([preview.decode(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Portrait indisponible')),16000))]);
+        if (!preview.naturalWidth) throw Error('Portrait vide');
+        img.src = url;
+        img.style.transform = '';
+        try { fitPortrait(preview); } catch { /* Cadrage standard */ }
+      }
+      card.dataset.synced = 'true';
+    }
+    async function updateModel(url) {
+      if (url===activeURL) return;
+      viewer?.destroy();
+      viewer = activeURL = null;
+      show();
+      if (!url) return;
+      const model = await loadOfficialModel(robloxURL(url));
+      viewer = canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true})
+        ? createAvatarViewer(canvas,model)
+        : createSoftwareAvatarViewer(canvas,model);
+      activeURL = url;
+      show();
+    }
+    return async data=>{
+      const row = data[name];
+      if (!row || row.id!==users[name]) return;
+      const url = robloxURL(row.portrait);
+      if (img.src!==url) delete card.dataset.synced;
+      await Promise.allSettled([updatePortrait(url),updateModel(row.model || null)]);
     };
   }
-  /* UI */
-  const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const still=()=>motion.matches||document.documentElement.classList.contains('still');
-  surfaces.forEach(canvas=>{
-    const serena=canvas.dataset.chef==='serena';
-    const home=serena ? -.225 : .315;
-    let angle=home, goal=home, render, inView=false, pointer=null, frame, delay, idle;
-    let portrait;
-    if(serena && typeof Image!=='undefined'){
-      const source=new Image();
-      source.onload=()=>{
-        if(source.naturalWidth!==720||source.naturalHeight!==720)return;
-        try{
-          const sheet=document.createElement('canvas');
-          sheet.width=720;sheet.height=720;
-          const texture=sheet.getContext('2d');
-          texture.drawImage(source,0,0);
-          portrait=texture.getImageData(0,0,720,720).data;
-          if(render){render=null;refresh();}
-        }catch{/* Le modèle reste accessible si l’image est hébergée ailleurs. */}
-      };
-      source.src='assets/serena.png';
-    }
-    const card=canvas.closest('.chef-card');
-    canvas.tabIndex=0;
-    canvas.style.touchAction='pan-y pinch-zoom';
-    canvas.style.cursor='grab';
-    if(!canvas.hasAttribute('aria-label'))canvas.setAttribute('aria-label','Figurine 3D de '+(serena?'Serena':'Seven')+'. Fais glisser ou utilise les flèches pour tourner.');
-    function idleMotion(){
-      if(still()||!inView||pointer!==null||document.hidden||!canvas.animate){
-        if(idle){idle.cancel();idle=null;}
-        return;
-      }
-      if(!idle)idle=canvas.animate([{translate:'0 0'},{translate:'0 -3px'},{translate:'0 0'}],{
-        duration:serena?4450:4820,iterations:Infinity,easing:'ease-in-out'
-      });
-    }
-    motion.addEventListener('change',idleMotion);
-    new MutationObserver(idleMotion).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    document.addEventListener('visibilitychange',idleMotion);
-    function paint(fast=false){
-      if(!render) render=renderer(canvas,sculpt(serena,portrait),serena);
-      render(angle,fast);
-    }
-    function refresh(){
-      if(!inView || pointer!==null)return;
-      clearTimeout(delay);
-      delay=setTimeout(()=>{if(inView && pointer===null) paint();},render ? 95 : 0);
-    }
-    if('ResizeObserver' in window)new ResizeObserver(refresh).observe(canvas);
-    else window.addEventListener('resize',refresh);
-    if('IntersectionObserver' in window) {
-      new IntersectionObserver(([entry])=>{
-        inView=entry.isIntersecting;
-        idleMotion();
-        if(inView)refresh();
-      },{rootMargin:'320px 0px'}).observe(canvas);
-    }else{
-      inView=true;refresh();idleMotion();
-    }
-    function turn(step) {
-      cancelAnimationFrame(frame);
-      clearTimeout(delay);
-      goal=step ? goal+step*PI/4 : home;
-      const start=angle, distance=Math.atan2(sin(goal-start),cos(goal-start));
-      if(still()||!inView){angle=goal;paint();return;}
-      let time;
-      function animate(now){
-        if(time===undefined)time=now;
-        const t=still() ? 1 : min(1,(now-time)/300);
-        angle=start+distance*(1-(1-t)**3);
-        if(t===1){angle=goal;paint();return;}
-        paint(true);
-        frame=requestAnimationFrame(animate);
-      }
-      frame=requestAnimationFrame(animate);
-    }
-    card?.querySelectorAll('[data-turn]').forEach(button=>{
-      button.addEventListener('click',()=>turn(Number(button.dataset.turn)));
-    });
-    canvas.addEventListener('keydown',event=>{
-      if(!['ArrowLeft','ArrowRight','Home'].includes(event.key))return;
-      event.preventDefault();
-      turn(event.key==='Home'?0:event.key==='ArrowRight'?1:-1);
-    });
-    let x,y,initial;
-    canvas.addEventListener('pointerdown',event=>{
-      if(!event.isPrimary||event.button!==0||pointer!==null)return;
-      pointer=event.pointerId;
-      initial=goal=angle;
-      x=event.clientX;y=event.clientY;
-      canvas.setPointerCapture(pointer);
-      canvas.style.cursor='grabbing';
-      clearTimeout(delay);
-      cancelAnimationFrame(frame);
-      idleMotion();
-    });
-    canvas.addEventListener('pointermove',event=>{
-      if(event.pointerId!==pointer)return;
-      const delta=event.clientX-x;
-      if(initial===angle && abs(delta)<max(3,abs(event.clientY-y)))return;
-      angle=goal=initial+delta*tau/max(230,canvas.clientWidth);
-      cancelAnimationFrame(frame);
-      frame=requestAnimationFrame(()=>paint(true));
-    });
-    function release(event) {
-      if(event.pointerId!==pointer)return;
-      pointer=null;
-      canvas.style.cursor='grab';
-      cancelAnimationFrame(frame);
-      idleMotion();
-      frame=requestAnimationFrame(()=>paint());
-    }
-    for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,release);
-  });
+
+  const members = Array.from(team.querySelectorAll('.chef-card'),bindMember);
+  const indicator = team.querySelector('.team-status');
+  let nearby = false, busy = false, checked = 0;
+  async function syncAvatars() {
+    if (!nearby || document.hidden || busy || Date.now()-checked<60000) return;
+    busy = true;
+    try {
+      const data = await grab(manifest,'json',8192);
+      await Promise.allSettled(members.map(apply=>apply(data)));
+      indicator.hidden = team.querySelectorAll('[data-synced]').length!==members.length;
+      checked = Date.now();
+    } catch {
+      // Les portraits locaux restent visibles si le relevé ne peut pas être lu.
+      indicator.hidden = true;
+    } finally { busy = false; }
+  }
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry])=>{
+      nearby = entry.isIntersecting;
+      if (nearby) syncAvatars();
+    },{rootMargin:'650px 0px'});
+    observer.observe(team);
+  } else {
+    nearby = true;
+    syncAvatars();
+  }
+  window.addEventListener('pageshow',syncAvatars);
+  document.addEventListener('visibilitychange',syncAvatars);
+  setInterval(syncAvatars,120000);
 })();
